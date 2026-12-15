@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Brotherhood</title><script src="https://telegram.org/js/telegram-web-app.js"></script><script>(function(){var p=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe||{}).start_param||new URLSearchParams(location.search).get("tgWebAppStartParam");if(p==="ns"||p==="tab")location.replace("ns.html"+location.search+location.hash)})()</script>
+<title>Brotherhood</title><script src="https://telegram.org/js/telegram-web-app.js"></script><script>(function(){var p=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe||{}).start_param||new URLSearchParams(location.search).get("tgWebAppStartParam");var q=new URLSearchParams(location.search);if(q.get("tab"))return;if(p==="ns"||p==="tab")location.replace("ns.html"+location.search+location.hash);if(p==="dnd"||p==="game")location.replace("dnd.html"+location.search+location.hash)})()</script>
 <style>
 :root{--bg:#07070c;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--fg:#f4f4f7;--mute:#9a9aae;--lime:#c6ff3d;--pink:#ff3d8b;--cyan:#3de1ff;--vio:#8b5cff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -59,6 +59,9 @@ nav button{border:0;font:inherit;font-weight:700;font-size:13px;color:var(--mute
 nav button.on{background:var(--fg);color:#07070c}
 section{display:none;animation:in .35s ease}section.on{display:block}
 @keyframes in{from{transform:translateY(8px)}}
+.play{display:block;text-decoration:none;color:var(--fg);background:linear-gradient(135deg,rgba(198,255,61,.28),rgba(61,225,255,.22));border-color:rgba(198,255,61,.45)}
+.play .when{font-size:12px;font-weight:700;color:var(--lime);letter-spacing:.08em;text-transform:uppercase}.play .what{font-size:30px;font-weight:900;letter-spacing:-.03em;margin:6px 0}.play p{margin:0 0 12px;color:#e4e4ec;font-size:14px}
+.play .go{display:inline-block;font-weight:800;color:#07070c;background:var(--lime);border-radius:12px;padding:10px 22px}
 </style></head><body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 <header><div class="eyebrow" id="upd">Sng bros HQ</div><h1>Brother&shy;hood</h1><div class="sub" id="hi"></div>
@@ -89,7 +92,7 @@ function renderDnd(D){const G=D.dnd,el=document.getElementById("s-dnd");
  const col=n=>COL[(D.crew.indexOf(n)+5)%5]||"#fff",av=n=>`<div class="av" style="background:${col(n)}">${E((n||"?")[0])}</div>`;
  const num=v=>v==null?"?":Number(v).toLocaleString("en-SG");
  const sc=G.scene||{},init=G.initiative||[],turn=G.turn||0,party=G.party||[],foes=G.enemies||[],log=G.log||[];
- el.innerHTML=`<div class="card hero scene"><div class="when">${E(G.title||"Campaign")}${G.session?" · Session "+E(G.session):""}${sc.where&&sc.where!==G.title?" · "+E(sc.where):""}</div><div class="what">${E(sc.t||"…")}</div><p>${E(sc.text||"")}</p></div>
+ el.innerHTML=`<a class="card play" href="dnd.html"><div class="when">New · 3D card battler</div><div class="what">Debt Run ⚔️</div><p>Play the party as a deck of cards. Fight up to the Duke's tower and clear the 10,000.</p><span class="go">Play</span></a><div class="card hero scene"><div class="when">${E(G.title||"Campaign")}${G.session?" · Session "+E(G.session):""}${sc.where&&sc.where!==G.title?" · "+E(sc.where):""}</div><div class="what">${E(sc.t||"…")}</div><p>${E(sc.text||"")}</p></div>
  <div class="row2">${G.debt?`<div class="card"><h2>Owed to ${E(G.debt.to)}</h2><div class="big neg">${num(G.debt.gold)}<small>gold</small></div></div>`:""}<div class="card"><h2>Party purse</h2><div class="big pos">${num(G.gold||0)}<small>gold</small></div></div></div>
  ${init.length?`<div class="card"><h2>Initiative · ${E((init[turn]||{}).n||"")} to act</h2><div class="init">${init.map((x,i)=>`<div class="ini${i===turn?" now":""}">${D.crew.includes(x.n)?av(x.n):`<div class="av" style="background:#555;color:#fff">${E(x.n[0])}</div>`}${E(x.n)}${x.roll!=null?` <i>${E(x.roll)}</i>`:""}</div>`).join("")}</div></div>`:""}
  <div class="card"><h2>Party</h2>${party.map(p=>{const pct=p.hp!=null&&p.hpmax?Math.max(0,Math.min(100,p.hp/p.hpmax*100)):null;
@@ -101,5 +104,6 @@ function renderDnd(D){const G=D.dnd,el=document.getElementById("s-dnd");
  <div class="cta">play in G, bob keeps this updated</div>`}
 const TABS=[["plans","Plans"],["vlogs","Edits"],["bills","Tab"],["dnd","DnD"]],nav=document.getElementById("nav");
 nav.innerHTML=TABS.map((t,i)=>`<button data-s="${t[0]}"${i?"":' class="on"'}>${t[1]}</button>`).join("");
+{const t0=new URLSearchParams(location.search).get("tab");if(t0&&TABS.some(t=>t[0]===t0))setTimeout(()=>nav.querySelector(`[data-s="${t0}"]`).click(),0)}
 nav.onclick=e=>{const b=e.target.closest("button");if(!b)return;nav.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.s));tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred("light")};
 </script></body></html>
