@@ -63,7 +63,13 @@
     "items": [
      "+1 Prata of Insight"
     ],
-    "powers": [],
+    "powers": [
+     {
+      "t": "Future Sight",
+      "per": "battle",
+      "used": false
+     }
+    ],
     "status": []
    },
    {

@@ -143,6 +143,7 @@ const C={
  bob:{o:"Theo",n:"Pocket Bob",c:1,t:"skl",a:"🤖",d:()=>"Bob pops out. Gain 5 Guard, draw 1.",p:S=>{guard(5);draw(1)}},
  bash:{o:"Theo",n:"Shield Bash",c:1,t:"atk",tgt:1,a:"🔨",d:S=>`Deal damage equal to Guard (${S?S.guard:0}).`,p:(S,e)=>hit(e,S.guard,"Theo",true)},
  wall:{o:"Theo",n:"Iron Wall",c:2,t:"skl",a:"🧱",d:()=>"Gain 15 Guard.",p:S=>guard(15)},
+ sight:{o:"Zac",n:"Future Sight",c:1,t:"skl",a:"🔮",d:()=>"See every enemy's next 2 moves. Peek at the top 3 draw cards and reorder them. Draw 1.",p:S=>{foreseeAll();peekStart(3)}},
  foretell:{o:"Zac",n:"Foretell",c:1,t:"skl",a:"🔮",d:()=>"Draw 2.",p:S=>draw(2)},
  hex:{o:"Zac",n:"Hex",c:1,t:"skl",tgt:1,a:"🌀",d:()=>"Apply 2 Vulnerable (takes 50% more).",p:(S,e)=>addSt(e,"vuln",2)},
  prata:{o:"Zac",n:"Prata of Insight",c:1,t:"skl",a:"🫓",d:()=>`Heal the lowest hero ${relic.prata?7:5}. Draw 1.`,p:S=>{const h=heroesUp().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];h&&heal(h,relic.prata?7:5);draw(1)}},
@@ -155,7 +156,7 @@ const C={
  twofour:{o:"Barn",n:"2:47 AM",c:1,t:"atk",a:"🕑",d:()=>`Deal ${dmgP(4,"Barn")} to ALL enemies. Draw 1.`,p:S=>{alive().forEach(e=>hit(e,4,"Barn"));draw(1)}},
  echo:{o:"Barn",n:"Echo",c:1,t:"skl",a:"🔁",d:(S,pl)=>"Replay the last card you played"+(pl&&pl.last?` (${C[pl.last].n})`:"")+".",p:async(S,e)=>{if(P.last&&P.last!=="echo"){const k=C[P.last];const t=k.tgt?(e&&e.hp>0?e:alive()[0]):null;if(!k.tgt||t)await k.p(S,t)}}},
 };
-const REWARDS=["whirl","ask","cleave","howl","bash","wall","taunt","thirdeye","spike","glimpse","stop","twofour","echo","quick","prata","bob"];
+const REWARDS=["foretell","whirl","ask","cleave","howl","bash","wall","taunt","thirdeye","spike","glimpse","stop","twofour","echo","quick","prata","bob"];
 
 /* ---------- three.js scene ---------- */
 const canvas=$("c"),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
@@ -274,9 +275,10 @@ function renderLabel(u){const pct=Math.max(0,u.hp/u.max*100),st=u.st||{},tags=[]
  u.el.className="lbl "+u.side+(u.hp<=0?" down":"")+(u.side==="foe"&&curTarget()===u?" tgt":"");
  const you=u.side==="hero"&&MP()&&RUN.seats[u.name]===ME?' <span class="you">you</span>':"";
  u.el.innerHTML=`${it}<div class="nm">${E(u.name)}${you}${u.block?`<span class="blk">🛡${u.block}</span>`:""}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="hpt">${u.hp<=0?(u.side==="hero"?"DOWN":"✕"):`${u.hp}/${u.max}`}</div><div class="st">${tags.join("")}</div>`}
-function intentHTML(u){const m=u.intent;if(u.st.stun)return`<div class="intent buf">⏸ frozen</div>`;
- if(m.dmg){const d=Math.floor((m.dmg+u.str)*(u.st.weak?.75:1)*DMGX());const who=m.all?"all":(S.taunt&&H("Theo").hp>0?"Theo":(m.tg&&m.tg.name));return`<div class="intent">🗡 ${d}${m.hits>1?"×"+m.hits:""}${who?` → ${E(who)}`:""}</div>`}
- return`<div class="intent ${m.cls||"buf"}">${m.ico||"✦"} ${E(m.n)}</div>`}
+function intentHTML(u){const now=moveHTML(u,u.intent,u.st.stun);return u.next?now+moveHTML(u,u.next,u.st.stun>1,"then "):now}
+function moveHTML(u,m,stun,pre=""){if(stun)return`<div class="intent buf">${pre}⏸ frozen</div>`;pre=pre?`<span style="opacity:.6">${pre}</span>`:"";
+ if(m.dmg){const d=Math.floor((m.dmg+u.str)*(u.st.weak?.75:1)*DMGX());const who=m.all?"all":(S.taunt&&H("Theo").hp>0?"Theo":(m.tg&&m.tg.name));return`<div class="intent">${pre}🗡 ${d}${m.hits>1?"×"+m.hits:""}${who?` → ${E(who)}`:""}</div>`}
+ return`<div class="intent ${m.cls||"buf"}">${pre}${m.ico||"✦"} ${E(m.n)}</div>`}
 const refresh=()=>{if(!S||!S.units)return;S.units.forEach(renderLabel);updHud()};
 
 /* ---------- live co-op config ----------
@@ -332,11 +334,20 @@ const FOES={
  duke:{n:"The Duke",hp:[125,125],top:2.2,boss:1,moves:[{n:"Ledger Strike",dmg:15},{n:"Collect Debts",dmg:7,hits:2,all:1},{n:"Compound Interest",ico:"📈",fx:"strall"},{n:"Call the Guard",ico:"📯",fx:"summon"}]},
 };
 const ENC={first:["guard","uncle"],easy:[["guard","guard"],["pigeon","pigeon","pigeon"],["uncle"],["shark"],["guard","pigeon"]],hard:[["guard","uncle"],["shark","pigeon"],["guard","guard","pigeon"],["uncle","pigeon","pigeon"]],elite:[["auntie"],["shark","shark"]],boss:["guard","duke","guard"]};
-function pickIntent(e){const d=FOES[e.k];let m;
- if(e.k==="duke"){const seq=[0,1,2,0,3,1];m=d.moves[seq[e.turn%seq.length]];if(m.fx==="summon"&&alive().length>=3)m=d.moves[0]}
+// rollMove(e,ahead): ahead=1 rolls the move after the current one (Future Sight)
+function rollMove(e,ahead=0){const d=FOES[e.k],turn=e.turn+ahead;let m;
+ if(e.k==="duke"){const seq=[0,1,2,0,3,1];m=d.moves[seq[turn%seq.length]];if(m.fx==="summon"&&alive().length>=3)m=d.moves[0]}
  else{let i;do{i=Math.floor(rng()*d.moves.length)}while(i===e.last&&rng()<.8);e.last=i;m=d.moves[i]}
- if(e.turn===0&&d.elite&&m.fx==="chope")m=d.moves[1];
- e.intent=Object.assign({hits:1},m);if(m.dmg&&!m.all)e.intent.tg=R(heroesUp())}
+ if(turn===0&&d.elite&&m.fx==="chope")m=d.moves[1];
+ const it=Object.assign({hits:1},m);if(m.dmg&&!m.all)it.tg=R(heroesUp());return it}
+function pickIntent(e){e.intent=e.next||rollMove(e);e.next=null}
+// Future Sight: lock in and reveal each enemy's following move
+function foreseeAll(){alive().forEach(e=>{if(!e.next)e.next=rollMove(e,1);popAt(e,"🔮 foreseen","#c6ff3d")});screenFlash("#c6ff3d");refresh()}
+// Future Sight peek: the top cards wait in pool.peek until that hero's phone sends the order it picked
+function peekStart(n,pl=P){if(!pl.pile.length&&pl.disc.length){pl.pile=shuffle(pl.disc);pl.disc=[]}
+ pl.peek=pl.pile.splice(-Math.min(n,pl.pile.length)).reverse();if(!pl.peek.length){pl.peek=null;draw(1,pl)}}
+function peekFinish(pl,ids){const top=pl.peek;if(!top)return;pl.peek=null;let ord=(ids||[]).map(id=>top.find(c=>c.id===id)).filter(Boolean);
+ if(ord.length!==top.length||new Set(ord).size!==top.length)ord=top;pl.pile.push(...ord.slice().reverse());draw(1,pl);updHud()}
 async function foeAct(e){const m=e.intent;e.turn++;if(e.st.stun){e.st.stun--;popAt(e,"frozen","#b49bff");await sleep(450);return}
  const mul=e.st.weak?.75:1;
  if(m.dmg){for(let i=0;i<m.hits;i++){const tgts=m.all?heroesUp():[S.taunt&&H("Theo").hp>0?H("Theo"):(m.tg&&m.tg.hp>0?m.tg:R(heroesUp()))];if(!tgts[0])break;
@@ -365,7 +376,7 @@ canvas.addEventListener("pointerdown",ev=>{if(!S||S.phase!=="player"||!S.units)r
 
 function startCombat(kind){clearUnits();UI.target=null;UI.pending.clear();UI.endPending=false;let uid=0;
  S={phase:"start",units:[],pools:{},guard:0,fury:0,pweak:0,taunt:false,kind,snap:null,turnN:0};
- for(const id of poolIds())S.pools[id]={id,pile:shuffle(RUN.decks[id].map(k=>({id:++uid,k}))),hand:[],disc:[],exh:[],energy:3,last:null,ready:false};
+ for(const id of poolIds())S.pools[id]={id,peek:null,pile:shuffle(RUN.decks[id].map(k=>({id:++uid,k}))),hand:[],disc:[],exh:[],energy:3,last:null,ready:false};
  const hx=[-2.1,-.7,.7,2.1];RUN.heroes.forEach((h,i)=>{const g=buildHero(h.n);g.position.set(hx[i],0,2);g.lookAt(0,0,-3);scene.add(g);
   const u={side:"hero",name:h.n,hp:Math.max(1,h.hp),max:h.max,g,home:new THREE.Vector3(hx[i],0,2),top:2.1,ph:i,st:{}};S.units.push(u);mkLabel(u)});
  const list=kind==="boss"?ENC.boss:kind==="elite"?R(ENC.elite):kind==="first"?ENC.first:(RUN.row>=3?R(ENC.hard):R(ENC.easy));
@@ -379,7 +390,7 @@ function playerTurn(){S.phase="player";S.turnN++;S.guard=relic.armour&&H("Theo")
  alive().forEach(e=>{e.block=0;pickIntent(e)});
  for(const id of poolIds()){const p=S.pools[id];p.energy=3;p.ready=!poolUp(id);draw(5,p)}
  UI.endPending=false;refresh();renderHand()}
-async function enemyPhase(){S.phase="enemy";hap("medium");
+async function enemyPhase(){Object.values(S.pools).forEach(p=>peekFinish(p,null));S.phase="enemy";hap("medium");
  for(const p of Object.values(S.pools)){p.disc.push(...p.hand);p.hand=[]}renderHand();
  S.snap=S.units.filter(u=>u.side==="hero").map(u=>({u,hp:u.hp}));
  if(S.pweak)S.pweak--;refresh();await sleep(300);
@@ -401,14 +412,15 @@ const A={
  pick(a){if(RUN.stage!=="reward"||!RUN.offers[a.pool]||RUN.picked[a.pool])return;if(a.k&&RUN.offers[a.pool].includes(a.k))RUN.decks[a.pool].push(a.k);
   RUN.picked[a.pool]=true;if(poolIds().every(id=>RUN.picked[id]))RUN.stage="map"},
  async play(a){if(RUN.stage!=="combat"||!S||S.phase!=="player")return;const p=S.pools[a.pool];if(!p||p.ready)return;
-  const i=p.hand.findIndex(x=>x.id===a.id);if(i<0)return;const cd=p.hand[i],c=C[cd.k];if(!playable(cd.k,p))return;
+  if(p.peek)return;const i=p.hand.findIndex(x=>x.id===a.id);if(i<0)return;const cd=p.hand[i],c=C[cd.k];if(!playable(cd.k,p))return;
   let t=null;if(c.tgt){const u=S.units[a.tgt];t=u&&u.side==="foe"&&u.hp>0?u:alive()[0];if(!t)return}
   P=p;p.energy-=c.c;p.hand.splice(i,1);(c.x?p.exh:p.disc).push(cd);if(cd.k!=="echo")p.last=cd.k;
   renderHand();hap();await c.p(S,t);P=null;refresh();renderHand();
   if(!alive().length){S.phase="won";await sleep(700);return win()}
   if(!heroesUp().length){S.phase="lost";await sleep(500);return lose()}
   return maybeEnemy()},
- async end(a){if(RUN.stage!=="combat"||!S||S.phase!=="player")return;const p=S.pools[a.pool];if(!p||p.ready)return;p.ready=true;refresh();renderHand();return maybeEnemy()},
+ async end(a){if(RUN.stage!=="combat"||!S||S.phase!=="player")return;const p=S.pools[a.pool];if(!p||p.ready)return;peekFinish(p,null);p.ready=true;refresh();renderHand();return maybeEnemy()},
+ order(a){if(RUN.stage!=="combat"||!S||S.phase!=="player")return;const p=S.pools[a.pool];if(!p||!p.peek)return;peekFinish(p,a.ids)},
  rewind(a){if(RUN.stage!=="combat"||!S||S.phase!=="player"||!S.snap||!RUN.rewind||!H("Barn")||H("Barn").hp<=0)return;RUN.rewind=false;
   screenFlash("#8b5cff");hap("heavy");const halo=H("Barn").g.userData.fx.halo;tween(900,p=>halo.rotation.z=p*Math.PI*6);
   for(const s of S.snap){const u=s.u;if(s.hp>u.hp){if(u.hp<=0){u.g.rotation.z=0;u.g.position.y=0}u.hp=s.hp;popAt(u,"⟲ "+s.hp,"#b49bff")}}
@@ -428,7 +440,7 @@ const campSnap=()=>({party:ORDER.map(n=>{const p=(CAMP.party||[]).find(x=>x.n===
 
 /* ---------- hand ---------- */
 function cardHTML(k,cls="",pl){const c=C[k],col=HEROES[c.o].col;return`<div class="card ${cls}" style="--cc:${col}"><div class="cost">${c.c}</div><div class="own">${E(c.o)}</div><div class="cn">${E(c.n)}</div><div class="art">${c.a}</div><div class="tx">${E(c.d(S,pl))}</div><div class="ty">${c.t==="atk"?"Attack":"Skill"}${c.x?" · Exhaust":""}</div></div>`}
-function playable(k,p){const c=C[k],h=H(c.o);return !!(S&&p&&S.phase==="player"&&!p.ready&&c.c<=p.energy&&h&&h.hp>0&&!(c.tgt&&!alive().length))}
+function playable(k,p){const c=C[k],h=H(c.o);return !!(S&&p&&S.phase==="player"&&!p.ready&&!p.peek&&c.c<=p.energy&&h&&h.hp>0&&!(c.tgt&&!alive().length))}
 function renderHand(){if(FAST)return;const el=$("hand");const p=curPool();if(!S||!S.pools||!p){el.innerHTML="";updHud();return}
  const n=p.hand.length,mid=(n-1)/2,sp=Math.min(70,(W-128)/Math.max(1,n-1));
  el.innerHTML=p.hand.map(cd=>cardHTML(cd.k,(playable(cd.k,p)?"":"no")+(UI.pending.has(cd.id)?" sel":""),p)).join("");
@@ -461,10 +473,10 @@ function updHud(){if(FAST||!S||!RUN||!S.pools)return;const p=curPool();
 
 /* ---------- run / map ---------- */
 const MP_DECKS=()=>({Eli:["chop","chop","chop","bloodup","bloodup","ask"],Theo:["brace","brace","brace","taunt",relic.bob?"bob":"brace","bash"],
- Zac:["foretell","hex","glimpse",relic.prata?"prata":"glimpse","spike","spike"],Barn:["bolt","bolt","bolt","quick","twofour","stop"]});
+ Zac:["sight","hex","glimpse",relic.prata?"prata":"glimpse","spike","spike"],Barn:["bolt","bolt","bolt","quick","twofour","stop"]});
 function newRun(camp){camp=camp||{};Object.assign(relic,{axe:false,armour:false,prata:false,bob:false,rewind:false},camp.relic||{});
  const party=ORDER.map(n=>{const p=(camp.party||[]).find(x=>x.n===n)||{};const max=p.max||HEROES[n].hp;return{n,hp:p.hp!=null?Math.min(p.hp,max):max,max}});
- const decks=MP()?MP_DECKS():{party:["chop","chop","bloodup","brace","brace","taunt",relic.bob?"bob":"brace","foretell","hex",relic.prata?"prata":"glimpse","bolt","bolt","quick"]};
+ const decks=MP()?MP_DECKS():{party:["chop","chop","bloodup","brace","brace","taunt",relic.bob?"bob":"brace","sight","hex",relic.prata?"prata":"glimpse","bolt","bolt","quick"]};
  const map=[];for(let r=0;r<7;r++){const row=[];for(let c=0;c<3;c++){let t="fight";if(r>=1){const x=rng();t=x<.16?"rest":x<.3?"loot":x<.42&&r>=2?"elite":"fight"}if(r===0)t=c===1?"first":"fight";if(r===4)t="rest";if(r===3&&c===1)t="elite";row.push(t)}map.push(row)}
  map.push(["boss"]);clearUnits();S=null;
  Object.assign(RUN,{heroes:party,decks,debt:camp.debt||10000,map,row:-1,col:null,rewind:relic.rewind,path:[],wins:0,stage:"map",offers:{},picked:{},msg:null,lastBy:null})}
@@ -485,12 +497,12 @@ async function lose(){S.phase="done";RUN.stage="lost";screenFlash("#ff0033")}
 /* ---------- screens (drawn from the shared state; every tap becomes an action) ---------- */
 function stageKey(){if(!RUN)return"none";const b=[RUN.stage,UI.seats,NET.code];
  if(RUN.stage==="lobby"||UI.seats)b.push(JSON.stringify(RUN.seats),NET.online.join());
- if(RUN.stage==="map")b.push(RUN.row,RUN.col);if(RUN.stage==="reward")b.push(JSON.stringify(RUN.picked),RUN.wins,RUN.path.length);return b.join("|")}
+ if(RUN.stage==="map")b.push(RUN.row,RUN.col);if(RUN.stage==="combat"&&S&&S.pools)b.push(myPools().map(id=>S.pools[id]&&S.pools[id].peek?id+S.pools[id].peek.map(c=>c.id).join("."):"").join());if(RUN.stage==="reward")b.push(JSON.stringify(RUN.picked),RUN.wins,RUN.path.length);return b.join("|")}
 function renderStage(){if(!RUN||RUN.stage==="title")return;const k=stageKey();
  $("hud").hidden=RUN.stage!=="combat";if(k===UI.key)return;UI.key=k;
  if(UI.seats)return seatsOv(false);
  if(RUN.stage==="lobby")return seatsOv(true);
- if(RUN.stage==="combat"){closeOv();renderHand();return}
+ if(RUN.stage==="combat"){const pk=S&&S.pools&&myPools().find(id=>S.pools[id].peek);if(pk)return peekOv(S.pools[pk]);closeOv();renderHand();return}
  if(RUN.stage==="map")return showMap();if(RUN.stage==="rest")return restOv();if(RUN.stage==="reward")return rewardOv();
  if(RUN.stage==="won"||RUN.stage==="lost")return endOv()}
 const tagLine=()=>MP()?`<div class="small" style="margin-top:4px"><span class="dot live"></span>Party ${E(NET.code)} · ${ORDER.map(n=>RUN.seats[n]===ME?`<b style="color:${HEROES[n].col}">${n}</b>`:n).join(" · ")}</div>`:"";
@@ -511,6 +523,10 @@ function seatsOv(lobby){const on=new Set(NET.online);
  const inv=o.querySelector("#inv");if(inv)inv.onclick=()=>invite();
  const dn=o.querySelector("#done");if(dn)dn.onclick=()=>{UI.seats=false;UI.key="";renderStage();renderHand()};
  o.querySelector("#leave").onclick=goHub}
+function peekOv(pl){const top=pl.peek.slice();const paint=()=>{const o=ov(`<div class="eyebrow">Future Sight</div><h2>🔮 The next draws</h2><p>Left is drawn first. Tap a card to move it to the front.</p>
+  <div class="choice">${top.map((c,i)=>`<div data-i="${i}"><div class="small" style="margin-bottom:4px">${i+1}${["st","nd","rd"][i]}</div>${cardHTML(c.k,"",pl)}</div>`).join("")}</div><button class="btn" id="seen">Lock it in</button>`);
+  o.querySelectorAll("[data-i]").forEach(d=>d.onclick=()=>{const i=+d.dataset.i;if(i){top.unshift(top.splice(i,1)[0]);hap();paint()}});
+  o.querySelector("#seen").onclick=e=>{e.target.disabled=true;hap("medium");send({t:"order",pool:pl.id,ids:top.map(c=>c.id)})}};paint()}
 function invite(){const link=`https://t.me/superclaudeli_bot?startapp=dnd_${NET.code}`,txt=`Debt Run live: join party ${NET.code}`;
  if(tg&&tg.openTelegramLink){try{tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(txt));return}catch(e){}}
  try{navigator.clipboard.writeText(link);showTip("Invite link copied")}catch(e){showTip(link)}}
@@ -604,7 +620,7 @@ function title(){RUN=null;$("hud").hidden=true;
  b("rejoin",()=>joinRoom(last));b("host",host);b("join",joinScreen);b("cont",()=>soloStart(true));b("solo",()=>soloStart(false));b("how",how)}
 function how(){const o=ov(`<h2>How to play</h2><p style="text-align:left"><b>Co-op:</b> host a party, the boys join from their own phones and each takes a hero. Every hero has his own hand, 3 energy and 5 cards a turn. Play at the same time, tap End turn, and the enemies move once everyone's done. Map paths and hawker stops: anyone can pick. Enemies are tougher in co-op.</p>
  <p style="text-align:left">Tap an enemy to target it, then tap a card. The tag over each enemy shows what it will do next, and who it's aiming at. If a hero goes down, his cards stop working until the fight ends.</p>
- <p style="text-align:left"><b style="color:#ff3d8b">Eli</b> hits hard and builds Fury (bonus damage for everyone). <b style="color:#3de1ff">Theo</b> makes Guard, a shared shield. <b style="color:#c6ff3d">Zac</b> draws, heals and curses. <b style="color:#8b5cff">Barn</b> bends time${relic.rewind?", and once per rest his 10s Rewind undoes the last enemy turn":""}.</p>
+ <p style="text-align:left"><b style="color:#ff3d8b">Eli</b> hits hard and builds Fury (bonus damage for everyone). <b style="color:#3de1ff">Theo</b> makes Guard, a shared shield. <b style="color:#c6ff3d">Zac</b> sees the future (Future Sight shows enemy moves 2 turns ahead), heals and curses. <b style="color:#8b5cff">Barn</b> bends time${relic.rewind?", and once per rest his 10s Rewind undoes the last enemy turn":""}.</p>
  <p style="text-align:left">Someone dropped out? Tap 👥 and take his hero. <b>Solo</b> plays the old way: one shared deck for all 4.</p><button class="btn" id="ok">Got it</button>`);o.querySelector("#ok").onclick=title}
 
 /* ---------- boot ---------- */
