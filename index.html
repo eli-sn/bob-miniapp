@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bob · My week</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#111);--fg:var(--tg-theme-text-color,#eee);--hint:var(--tg-theme-hint-color,#999);
+--card:var(--tg-theme-secondary-bg-color,#1c1c1e);--acc:var(--tg-theme-button-color,#5b8def);--acc-fg:var(--tg-theme-button-text-color,#fff)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:16px 14px 40px}
+h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--hint);font-size:13px;margin-bottom:16px}
+.cd{display:flex;gap:10px;overflow-x:auto;margin-bottom:18px;padding-bottom:4px}
+.cd div{flex:0 0 auto;background:var(--acc);color:var(--acc-fg);border-radius:14px;padding:10px 14px;min-width:110px}
+.cd b{display:block;font-size:24px}.cd span{font-size:12px;opacity:.9}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:18px 0 8px}
+.day{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.day .d{font-weight:600;margin-bottom:4px}.day.today{outline:2px solid var(--acc)}
+.ev{display:flex;gap:10px;padding:3px 0}.ev .t{color:var(--hint);min-width:64px;font-variant-numeric:tabular-nums}
+.empty{color:var(--hint);font-size:13px}.rem{background:var(--card);border-radius:12px;padding:9px 12px;margin-bottom:6px;display:flex;gap:10px}
+.rem .t{color:var(--hint);min-width:92px;font-size:13px}
+</style></head><body>
+<h1 id="hi">My week</h1><div class="sub" id="upd"></div>
+<div class="cd" id="cd"></div>
+<h2>Next 7 days</h2><div id="days"></div>
+<h2>Reminders</h2><div id="rems"></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand();}
+function load(){try{const h=new URLSearchParams(location.hash.slice(1)).get("d");if(!h)return null;
+ const s=atob(h.replace(/-/g,"+").replace(/_/g,"/"));return JSON.parse(decodeURIComponent(escape(s)));}catch(e){return null}}
+const D=load()||{events:[],reminders:[],countdowns:[],updated:null};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tz="Asia/Singapore", now=new Date();
+const dkey=d=>d.toLocaleDateString("en-CA",{timeZone:tz});
+const name=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.first_name;
+document.getElementById("hi").textContent=(name?"Hey "+name:"My week")+" 👋";
+document.getElementById("upd").textContent=D.updated?"Updated "+new Date(D.updated).toLocaleString("en-SG",{timeZone:tz,weekday:"short",hour:"numeric",minute:"2-digit"}):"No data yet: ask Bob to refresh";
+document.getElementById("cd").innerHTML=(D.countdowns||[]).map(c=>{const n=Math.ceil((new Date(c.date+"T00:00:00+08:00")-now)/864e5);
+ return n>=0?`<div><b>${n}</b><span>days to ${esc(c.label)}</span></div>`:""}).join("");
+let html="";for(let i=0;i<7;i++){const d=new Date(now.getTime()+i*864e5),k=dkey(d);
+ const evs=(D.events||[]).filter(e=>e.allDay?(k>=e.start&&k<e.end):dkey(new Date(e.start))===k)
+  .sort((a,b)=>(a.allDay?0:1)-(b.allDay?0:1)||String(a.start).localeCompare(b.start));
+ html+=`<div class="day${i==0?" today":""}"><div class="d">${i==0?"Today":i==1?"Tomorrow":d.toLocaleDateString("en-SG",{timeZone:tz,weekday:"long"})} · ${d.toLocaleDateString("en-SG",{timeZone:tz,day:"numeric",month:"short"})}</div>`+
+ (evs.length?evs.map(e=>`<div class="ev"><span class="t">${e.allDay?"all day":new Date(e.start).toLocaleTimeString("en-SG",{timeZone:tz,hour:"numeric",minute:"2-digit"})}</span><span>${esc(e.t)}</span></div>`).join(""):`<div class="empty">Free</div>`)+`</div>`}
+document.getElementById("days").innerHTML=html;
+const rs=(D.reminders||[]).filter(r=>new Date(r.due)>now).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,8);
+document.getElementById("rems").innerHTML=rs.length?rs.map(r=>`<div class="rem"><span class="t">${new Date(r.due).toLocaleString("en-SG",{timeZone:tz,day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</span><span>${esc(r.text)}</span></div>`).join(""):`<div class="empty">None coming up</div>`;
+</script></body></html>
