@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ns chiggers · tab</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0b0b0f;--card:#15151c;--line:#25252f;--fg:#f3f3f6;--mute:#8d8d9c;--owed:#5cf2a5;--owe:#ff6b5c;--acc:#ffd23d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}body{margin:0;color:var(--fg);font:15px/1.4 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;padding:0 14px calc(96px + env(safe-area-inset-bottom))}
+header{padding:26px 4px 14px}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:800}
+h1{margin:4px 0 0;font-size:40px;line-height:.95;font-weight:900;letter-spacing:-.04em}
+.me{margin-top:16px;padding:18px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+.me small{color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.me .big{font-size:38px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:2px}
+.me .who{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px}
+.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:12px 0}
+.card h2{margin:0 0 8px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:800}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.av{flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#0b0b0f}
+.row .n{flex:1;min-width:0}.row .n b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .n small{color:var(--mute);font-size:12px}
+.v{font-weight:900;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.v small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.owed{color:var(--owed)}.owe{color:var(--owe)}.mute{color:var(--mute)}
+.pay{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.pay:first-of-type{border-top:0}
+.pay .arr{color:var(--mute);font-size:13px;flex:1;text-align:center}
+.pay .arr b{display:block;color:var(--fg);font-size:17px;font-variant-numeric:tabular-nums}
+.pay.mine{background:rgba(255,210,61,.06);margin:0 -16px;padding:12px 16px}
+.ic{flex:0 0 40px;height:40px;border-radius:12px;background:#20202a;display:grid;place-items:center;font-size:19px}
+.empty{color:var(--mute);padding:8px 0}
+label{display:block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
+input{width:100%;background:#0f0f14;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;outline:none}
+input:focus{border-color:var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.btn{display:block;width:100%;border:0;font:inherit;font-weight:800;font-size:15px;padding:15px;border-radius:16px;background:var(--acc);color:#0b0b0f;margin-top:18px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--fg);margin-top:8px}
+.preview{margin-top:14px;padding:12px 14px;border-radius:14px;background:#0f0f14;border:1px dashed var(--line);font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--fg);word-break:break-word}
+.note{color:var(--mute);font-size:12px;margin-top:10px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:99px;background:rgba(25,25,32,.9);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+nav button{white-space:nowrap;border:0;font:inherit;font-weight:800;font-size:13px;color:var(--mute);background:none;padding:10px 18px;border-radius:99px}
+nav button.on{background:var(--fg);color:var(--bg)}
+section{display:none}section.on{display:block}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);background:var(--fg);color:var(--bg);font-weight:800;padding:10px 16px;border-radius:99px;transition:transform .25s;z-index:9}.toast.on{transform:translate(-50%,0)}
+</style></head><body>
+<header><div class="eyebrow" id="upd">ns chiggers</div><h1>The Tab</h1>
+<div class="me"><small id="me-l">your balance</small><div class="big" id="me-v">…</div><div class="note" id="me-s"></div><div class="who" id="who"></div><div class="who" id="view"></div></div></header>
+<main><section id="s-bal" class="on"></section><section id="s-act"></section><section id="s-add"></section></main>
+<nav id="nav"></nav><div class="toast" id="toast"></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0b0b0f");tg.setBackgroundColor("#0b0b0f")}catch(e){}}
+const $=id=>document.getElementById(id),E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const COL=["#ffd23d","#5cf2a5","#7aa8ff","#ff8ad8","#ff9f5c","#b48bff"];
+const ICON=[[/food|eat|dinner|lunch|breakfast|supper|ramen|sushi|izakaya|yakiniku|udon|yakitori|gyoza|tonkatsu|wagyu|sake|mala|prata|mcd|kfc|bbq|hotpot|zichar|kopi|coffee|bubble|drink|bar|beer/i,"🍜"],[/grab|taxi|gojek|cab|mrt|bus|train|jr|shinkansen|subway|metro|rail|suica|petrol|parking|car/i,"🚕"],[/movie|cinema|bowl|ktv|arcade|game|ticket|escape/i,"🎳"],[/hotel|airbnb|chalet|stay|trip|flight|ryokan|onsen|hostel/i,"🏝️"],[/grocer|ntuc|fairprice|snack|7-?11|konbini|lawson|familymart|don ?quijote|donki/i,"🛒"],[/gift|bday|birthday/i,"🎁"]];
+const icon=t=>(ICON.find(([r])=>r.test(t))||[0,"🧾"])[1];
+const tz="Asia/Singapore",fd=(d,o)=>new Date(d).toLocaleString("en-SG",Object.assign({timeZone:tz},o));
+let D,ME=null;
+const C=x=>Math.round(x*100),SYM={SGD:"S$",JPY:"¥"};let VIEW="SGD";
+const rate=c=>(D.rates||{})[c]||1;
+const fmtIn=(c,cur)=>cur==="JPY"?SYM.JPY+Math.round(Math.abs(c)/100).toLocaleString("en-SG"):(SYM[cur]||cur+" ")+(Math.abs(c)/100).toFixed(2);
+const money=c=>fmtIn(VIEW===D.base?c:c/rate(VIEW),VIEW); // c = base cents
+const orig=it=>fmtIn(C(it.amt),it.cur||D.base);
+const tot=it=>Math.round(C(it.amt)*rate(it.cur||D.base)); // base cents
+function shares(it){ // base cents owed by each person for one expense; always sums to tot(it)
+ const T=tot(it),o={};
+ if(it.shares){const e=Object.entries(it.shares);let left=T;e.forEach(([n,v],i)=>{const x=i===e.length-1?left:Math.round(T*v/it.amt);o[n]=x;left-=x});return o}
+ const ppl=it.split&&it.split.length?it.split:D.crew,b=Math.floor(T/ppl.length);let rem=T-b*ppl.length;
+ ppl.forEach(n=>{o[n]=b+(rem>0?1:0);rem--});return o}
+function balances(){const b={};D.crew.forEach(n=>b[n]=0);
+ for(const it of D.items){if(it.type==="pay"){b[it.from]=(b[it.from]||0)+tot(it);b[it.to]=(b[it.to]||0)-tot(it);continue}
+  b[it.paid]=(b[it.paid]||0)+tot(it);for(const[n,v]of Object.entries(shares(it)))b[n]=(b[n]||0)-v}return b}
+function simplify(b){const cr=[],dr=[],out=[];for(const[n,v]of Object.entries(b)){if(v>0)cr.push([n,v]);else if(v<0)dr.push([n,-v])}
+ cr.sort((a,c)=>c[1]-a[1]);dr.sort((a,c)=>c[1]-a[1]);let i=0,j=0;
+ while(i<dr.length&&j<cr.length){const x=Math.min(dr[i][1],cr[j][1]);if(x>0)out.push({from:dr[i][0],to:cr[j][0],c:x});dr[i][1]-=x;cr[j][1]-=x;if(!dr[i][1])i++;if(!cr[j][1])j++}return out}
+const av=n=>`<div class="av" style="background:${COL[Math.max(0,D.crew.indexOf(n))%COL.length]}">${E((n||"?")[0])}</div>`;
+function render(){const b=balances(),tx=simplify(b);
+ // hero
+ if(ME){const v=b[ME]||0;$("me-l").textContent=ME+(ME===meTg?" (you)":"");$("me-v").innerHTML=v>0?`<span class="owed">+${money(v)}</span>`:v<0?`<span class="owe">-${money(v)}</span>`:`<span class="mute">all square</span>`;
+  const mine=tx.filter(t=>t.from===ME||t.to===ME);$("me-s").textContent=mine.length?mine.map(t=>t.from===ME?`pay ${t.to} ${money(t.c)}`:`${t.from} owes you ${money(t.c)}`).join(" · "):"nothing to settle"}
+ $("view").innerHTML=Object.keys(D.rates||{}).length>1?Object.keys(D.rates).map(c=>`<button class="chip${c===VIEW?" on":""}" data-view="${c}">show in ${SYM[c]||c}</button>`).join("")+(D.rates_date?`<span class="note" style="margin:6px 0 0 4px">¥1 = S$${rate("JPY")} (${E(D.rates_date)})</span>`:""):"";
+ $("who").innerHTML=D.crew.map(n=>`<button class="chip${n===ME?" on":""}" data-n="${E(n)}">${E(n)}</button>`).join("");
+ // balances
+ $("s-bal").innerHTML=`<div class="card"><h2>Who pays who</h2>${tx.map(t=>`<div class="pay${t.from===ME||t.to===ME?" mine":""}">${av(t.from)}<div class="arr">${E(t.from)} → ${E(t.to)}<b>${money(t.c)}</b></div>${av(t.to)}</div>`).join("")||`<div class="empty">all square. go spend more</div>`}</div>
+ <div class="card"><h2>Everyone</h2>${D.crew.map(n=>{const v=b[n]||0;return `<div class="row">${av(n)}<div class="n"><b>${E(n)}</b><small>${v>0?"gets back":v<0?"owes":"settled"}</small></div><div class="v ${v>0?"owed":v<0?"owe":"mute"}">${v?(v>0?"+":"-")+money(v):"—"}</div></div>`}).join("")}</div>`;
+ // activity
+ const its=D.items.map((it,i)=>[it,i]).sort((a,c)=>(c[0].date||"").localeCompare(a[0].date||"")||c[1]-a[1]);
+ $("s-act").innerHTML=`<div class="card"><h2>Activity</h2>${its.map(([it])=>{const dt=it.date?fd(it.date,{day:"numeric",month:"short"}):"";
+  if(it.type==="pay")return `<div class="row"><div class="ic">💸</div><div class="n"><b>${E(it.from)} paid ${E(it.to)}</b><small>${dt}${it.note?" · "+E(it.note):""}</small></div><div class="v">${orig(it)}</div></div>`;
+  const sh=shares(it),n=Object.keys(sh).length;let mine="";
+  if(ME){const net=(it.paid===ME?tot(it):0)-(sh[ME]||0);mine=net>0?`<small class="owed">you lent ${money(net)}</small>`:net<0?`<small class="owe">you owe ${money(net)}</small>`:`<small>not involved</small>`}
+  return `<div class="row"><div class="ic">${icon(it.t)}</div><div class="n"><b>${E(it.t)}</b><small>${dt} · ${E(it.paid)} paid · ${it.shares?"custom split":"split "+n}</small></div><div class="v">${orig(it)}${mine}</div></div>`}).join("")||`<div class="empty">no expenses yet. say "bob I paid 60 for bowling split all"</div>`}</div>`;
+}
+// add form → message for Bob
+let F={type:"exp",paid:null,split:[],cur:"JPY"};
+function formHTML(){const ex=F.type==="exp",pick=(k,multi)=>D.crew.map(n=>`<button class="chip${(multi?F[k].includes(n):F[k]===n)?" on":""}" data-k="${k}" data-v="${E(n)}">${E(n)}</button>`).join("");
+ return `<div class="card"><div class="seg"><button class="chip${ex?" on":""}" data-t="exp">Expense</button><button class="chip${ex?"":" on"}" data-t="pay">Settle up</button></div>
+ ${ex?`<label>What for</label><input id="f-t" placeholder="bowling, mala, grab…" value="${E(F.t||"")}">`:""}
+ <label>Amount</label><div class="seg" style="margin-bottom:8px">${Object.keys(D.rates||{SGD:1}).map(c=>`<button class="chip${F.cur===c?" on":""}" data-k="cur" data-v="${c}">${SYM[c]||c} ${c}</button>`).join("")}</div><input id="f-a" inputmode="decimal" placeholder="0.00" value="${E(F.a||"")}">
+ <label>${ex?"Who paid":"Who paid back"}</label><div class="seg">${pick("paid")}</div>
+ <label>${ex?"Split between":"Paid to"}</label><div class="seg">${ex?pick("split",1):pick("to")}</div>
+ <div class="preview" id="f-p"></div>
+ <button class="btn" id="f-go">Copy &amp; send to group</button><button class="btn ghost" id="f-share">Share to a chat…</button>
+ <div class="note">Bob reads the message in ns chiggers and updates the tab. Takes a minute to show here.</div></div>`}
+function msg(){const a=(F.a||"").replace(/[^\d.]/g,"");if(!a||!F.paid)return "";
+ const m=(SYM[F.cur]||F.cur+" ")+a;
+ if(F.type==="pay")return F.to?`bob settle: ${F.paid} paid ${F.to} ${m}`:"";
+ const s=F.split.length===D.crew.length||!F.split.length?"all":F.split.join(", ");return `bob add: ${m} ${F.t||"stuff"}, ${F.paid} paid, split ${s}`}
+function drawForm(){$("s-add").innerHTML=formHTML();const m=msg();$("f-p").textContent=m||"fill in the amount and who paid";
+ $("f-a").oninput=e=>{F.a=e.target.value;$("f-p").textContent=msg()||"fill in the amount and who paid"};
+ if($("f-t"))$("f-t").oninput=e=>{F.t=e.target.value;$("f-p").textContent=msg()||"…"}}
+$("s-add").addEventListener("click",async e=>{const c=e.target.closest("[data-t],[data-k],#f-go,#f-share");if(!c)return;
+ if(c.dataset.t){F.type=c.dataset.t;F.to=null;return drawForm()}
+ if(c.dataset.k){const k=c.dataset.k,v=c.dataset.v;if(k==="split")F.split=F.split.includes(v)?F.split.filter(x=>x!==v):[...F.split,v];else F[k]=v;return drawForm()}
+ const m=msg();if(!m)return toast("fill in amount + who paid");
+ if(c.id==="f-share"){const u="https://t.me/share/url?url="+encodeURIComponent(" ")+"&text="+encodeURIComponent(m);return tg?tg.openTelegramLink(u):open(u)}
+ try{await navigator.clipboard.writeText(m);toast("copied. paste it in the group");tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred("success");setTimeout(()=>tg&&tg.close(),900)}
+ catch(err){toast("copy failed, use Share")}});
+function toast(t){const x=$("toast");x.textContent=t;x.classList.add("on");setTimeout(()=>x.classList.remove("on"),1800)}
+$("view").addEventListener("click",e=>{const c=e.target.closest("[data-view]");if(c){VIEW=c.dataset.view;render()}});
+$("who").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c){ME=c.dataset.n;render()}});
+const TABS=[["bal","Balances"],["act","Activity"],["add","+ Add"]],nav=$("nav");
+nav.innerHTML=TABS.map((t,i)=>`<button data-s="${t[0]}"${i?"":' class="on"'}>${t[1]}</button>`).join("");
+nav.onclick=e=>{const b=e.target.closest("button");if(!b)return;nav.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.s));tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred("light")};
+let meTg=null;
+fetch("ns.json?"+Date.now()).then(r=>r.json()).catch(()=>({})).then(d=>{D=Object.assign({crew:["Eli","Mado","Vann","Ethan"],items:[],base:"SGD",rates:{SGD:1}},d);VIEW=D.base;
+ const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,ids=D.ids||{};
+ if(u){meTg=Object.keys(ids).find(n=>ids[n]===u.id)||D.crew.find(n=>n.toLowerCase()===(u.first_name||"").toLowerCase())||null}
+ ME=meTg||D.crew[0];F.paid=meTg;F.split=[...D.crew];
+ if(D.title)document.querySelector("h1").textContent=D.title.split(" · ")[0];
+ if(D.updated)$("upd").textContent="ns chiggers · updated "+fd(D.updated,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+ render();drawForm()});
+</script></body></html>
