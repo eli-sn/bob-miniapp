@@ -36,6 +36,24 @@ background:linear-gradient(100deg,#fff 20%,var(--cyan) 55%,var(--pink) 90%);-web
 .pos{color:var(--lime)}.neg{color:var(--pink)}
 .empty{color:var(--mute);padding:6px 0}
 .cta{text-align:center;font-weight:700;color:#07070c;background:var(--lime);border-radius:16px;padding:14px;font-size:14px}
+.scene{background:linear-gradient(135deg,rgba(255,61,139,.32),rgba(255,176,61,.22));border-color:rgba(255,255,255,.16)}
+.scene .what{font-size:30px}.scene p{margin:0;color:#e4e4ec;font-size:14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row2 .card{margin:0 0 12px}
+.big{font-size:26px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.big small{display:block;font-size:11px;font-weight:600;color:var(--mute);letter-spacing:0;margin-top:6px}
+.init{display:flex;flex-wrap:wrap;gap:8px}
+.ini{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid transparent;font-weight:700;font-size:13px}
+.ini .av{width:28px;height:28px;font-size:12px;margin:0;border:0}.ini i{font-style:normal;color:var(--mute);font-weight:600}
+.ini.now{border-color:var(--lime);background:rgba(198,255,61,.12)}.ini.now i{color:var(--lime)}
+.pc{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.pc:first-of-type{border-top:0}
+.pc .av{margin:0;flex:0 0 40px}.pc .body{flex:1;min-width:0}
+.pc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pc .top b{font-size:16px}
+.cls{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.hp{height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin:8px 0;overflow:hidden}.hp>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--lime),var(--cyan))}
+.hp.low>div{background:linear-gradient(90deg,var(--pink),#ffb03d)}
+.hpn{font-size:12px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag.it{background:rgba(139,92,255,.22)}.tag.pw{background:rgba(61,225,255,.16)}.tag.pw.used{opacity:.4;text-decoration:line-through}.tag.st{background:rgba(255,61,139,.22)}
+.log{padding:10px 0;border-top:1px solid var(--line);font-size:14px;color:#dcdce6}.log:first-of-type{border-top:0}.log small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:99px;background:rgba(20,20,30,.75);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 nav button{border:0;font:inherit;font-weight:700;font-size:13px;color:var(--mute);background:none;padding:10px 18px;border-radius:99px}
 nav button.on{background:var(--fg);color:#07070c}
@@ -45,7 +63,7 @@ section{display:none;animation:in .35s ease}section.on{display:block}
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 <header><div class="eyebrow" id="upd">Sng bros HQ</div><h1>Brother&shy;hood</h1><div class="sub" id="hi"></div>
 <div class="crew" id="crew"></div></header>
-<main><section id="s-plans" class="on"></section><section id="s-vlogs"></section><section id="s-bills"></section></main>
+<main><section id="s-plans" class="on"></section><section id="s-vlogs"></section><section id="s-bills"></section><section id="s-dnd"></section></main>
 <nav id="nav"></nav>
 <script>
 const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#07070c");tg.setBackgroundColor("#07070c")}catch(e){}}
@@ -53,6 +71,7 @@ const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;
 const tz="Asia/Singapore",fmt=(d,o)=>new Date(d).toLocaleString("en-SG",Object.assign({timeZone:tz},o));
 const COL=["#c6ff3d","#3de1ff","#ff3d8b","#8b5cff","#ffb03d"],GR=["linear-gradient(160deg,#8b5cff,#ff3d8b)","linear-gradient(160deg,#3de1ff,#8b5cff)","linear-gradient(160deg,#ff3d8b,#ffb03d)","linear-gradient(160deg,#c6ff3d,#3de1ff)"];
 fetch("g.json?"+Date.now()).then(r=>r.json()).catch(()=>({})).then(D=>{D=Object.assign({crew:["Eli","Theo","Zac","Barn"],plans:[],vlogs:[],bills:[]},D);
+ renderDnd(D);
  const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;document.getElementById("hi").textContent="yo "+(u&&u.first_name||"bro")+", here's what's cooking";
  if(D.updated)document.getElementById("upd").textContent="Sng bros HQ · "+fmt(D.updated,{weekday:"short",hour:"numeric",minute:"2-digit"});
  document.getElementById("crew").innerHTML=D.crew.map((n,i)=>`<div class="av" style="background:${COL[i%5]}">${E(n[0])}</div>`).join("");
@@ -65,7 +84,22 @@ fetch("g.json?"+Date.now()).then(r=>r.json()).catch(()=>({})).then(D=>{D=Object.
  document.getElementById("s-bills").innerHTML=`<div class="card"><h2>Tab</h2>${Object.entries(bal).map(([n,v])=>`<div class="bal"><div class="av" style="background:${COL[D.crew.indexOf(n)%5]||"#fff"};margin:0">${E(n[0])}</div><span class="n">${E(n)}</span><span class="v ${v<0?"neg":"pos"}">${v<0?"-":"+"}$${Math.abs(v).toFixed(2)}</span></div>`).join("")||`<div class="empty">all square, for now</div>`}</div>
  <div class="card"><h2>Receipts</h2>${D.bills.map(b=>`<div class="item"><div class="date">${E(b.date).replace(" ","<br>")}</div><div style="flex:1"><b>${E(b.t)}</b><small>${E(b.paid)} paid · split ${b.split.length}</small></div><b>$${b.amt.toFixed(2)}</b></div>`).join("")||`<div class="empty">say "bob I paid 60 for bowling split 4"</div>`}</div>`;
 });
-const TABS=[["plans","Plans"],["vlogs","Edits"],["bills","Tab"]],nav=document.getElementById("nav");
+function renderDnd(D){const G=D.dnd,el=document.getElementById("s-dnd");
+ if(!G){el.innerHTML=`<div class="card"><div class="empty">no campaign running. say "bob start dnd" in G</div></div>`;return}
+ const col=n=>COL[(D.crew.indexOf(n)+5)%5]||"#fff",av=n=>`<div class="av" style="background:${col(n)}">${E((n||"?")[0])}</div>`;
+ const num=v=>v==null?"?":Number(v).toLocaleString("en-SG");
+ const sc=G.scene||{},init=G.initiative||[],turn=G.turn||0,party=G.party||[],foes=G.enemies||[],log=G.log||[];
+ el.innerHTML=`<div class="card hero scene"><div class="when">${E(G.title||"Campaign")}${G.session?" · Session "+E(G.session):""}${sc.where&&sc.where!==G.title?" · "+E(sc.where):""}</div><div class="what">${E(sc.t||"…")}</div><p>${E(sc.text||"")}</p></div>
+ <div class="row2">${G.debt?`<div class="card"><h2>Owed to ${E(G.debt.to)}</h2><div class="big neg">${num(G.debt.gold)}<small>gold</small></div></div>`:""}<div class="card"><h2>Party purse</h2><div class="big pos">${num(G.gold||0)}<small>gold</small></div></div></div>
+ ${init.length?`<div class="card"><h2>Initiative · ${E((init[turn]||{}).n||"")} to act</h2><div class="init">${init.map((x,i)=>`<div class="ini${i===turn?" now":""}">${D.crew.includes(x.n)?av(x.n):`<div class="av" style="background:#555;color:#fff">${E(x.n[0])}</div>`}${E(x.n)}${x.roll!=null?` <i>${E(x.roll)}</i>`:""}</div>`).join("")}</div></div>`:""}
+ <div class="card"><h2>Party</h2>${party.map(p=>{const pct=p.hp!=null&&p.hpmax?Math.max(0,Math.min(100,p.hp/p.hpmax*100)):null;
+  return `<div class="pc">${av(p.n)}<div class="body"><div class="top"><div><b>${E(p.n)}</b> <span class="cls">${E(p.cls||"")}</span></div><span class="hpn">HP ${num(p.hp)}${p.hpmax!=null?"/"+num(p.hpmax):""}</span></div>
+  <div class="hp${pct!=null&&pct<35?" low":""}"><div style="width:${pct==null?100:pct}%;${pct==null?"opacity:.25":""}"></div></div>
+  ${(p.items||[]).map(t=>`<span class="tag it">${E(t)}</span>`).join("")}${(p.powers||[]).map(w=>`<span class="tag pw${w.used?" used":""}">${E(w.t)}${w.per?" · 1/"+E(w.per):""}</span>`).join("")}${(p.status||[]).map(t=>`<span class="tag st">${E(t)}</span>`).join("")}</div></div>`}).join("")||`<div class="empty">no heroes yet</div>`}</div>
+ ${foes.length?`<div class="card"><h2>Enemies</h2>${foes.map(f=>`<div class="item"><div class="date" style="color:var(--pink)">${f.hp!=null?E(f.hp)+"<br>HP":"?"}</div><div><b>${E(f.n)}</b><small>${E(f.note||"")}</small></div></div>`).join("")}</div>`:""}
+ <div class="card"><h2>Story so far</h2>${log.map(l=>`<div class="log">${E(l.t)}${l.when?`<small>${E(l.when)}</small>`:""}</div>`).join("")||`<div class="empty">the tale begins…</div>`}</div>
+ <div class="cta">play in G, bob keeps this updated</div>`}
+const TABS=[["plans","Plans"],["vlogs","Edits"],["bills","Tab"],["dnd","DnD"]],nav=document.getElementById("nav");
 nav.innerHTML=TABS.map((t,i)=>`<button data-s="${t[0]}"${i?"":' class="on"'}>${t[1]}</button>`).join("");
 nav.onclick=e=>{const b=e.target.closest("button");if(!b)return;nav.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.s));tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred("light")};
 </script></body></html>
