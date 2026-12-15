@@ -119,6 +119,7 @@ const C={
  bob:{o:"Theo",n:"Pocket Bob",c:1,t:"skl",a:"🤖",d:()=>"Bob pops out. Gain 5 Guard, draw 1.",p:S=>{guard(5);draw(1)}},
  bash:{o:"Theo",n:"Shield Bash",c:1,t:"atk",tgt:1,a:"🔨",d:S=>`Deal damage equal to Guard (${S?S.guard:0}).`,p:(S,e)=>hit(e,S.guard,"Theo",true)},
  wall:{o:"Theo",n:"Iron Wall",c:2,t:"skl",a:"🧱",d:()=>"Gain 15 Guard.",p:S=>guard(15)},
+ sight:{o:"Zac",n:"Future Sight",c:1,t:"skl",a:"🔮",d:()=>"See every enemy's next 2 moves. Peek at the top 3 draw cards and reorder them. Draw 1.",p:async S=>{foreseeAll();await peekReorder(3);draw(1)}},
  foretell:{o:"Zac",n:"Foretell",c:1,t:"skl",a:"🔮",d:()=>"Draw 2.",p:S=>draw(2)},
  hex:{o:"Zac",n:"Hex",c:1,t:"skl",tgt:1,a:"🌀",d:()=>"Apply 2 Vulnerable (takes 50% more).",p:(S,e)=>addSt(e,"vuln",2)},
  prata:{o:"Zac",n:"Prata of Insight",c:1,t:"skl",a:"🫓",d:()=>`Heal the lowest hero ${relic.prata?7:5}. Draw 1.`,p:S=>{const h=heroesUp().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];h&&heal(h,relic.prata?7:5);draw(1)}},
@@ -131,7 +132,7 @@ const C={
  twofour:{o:"Barn",n:"2:47 AM",c:1,t:"atk",a:"🕑",d:()=>`Deal ${dmgP(4,"Barn")} to ALL enemies. Draw 1.`,p:S=>{alive().forEach(e=>hit(e,4,"Barn"));draw(1)}},
  echo:{o:"Barn",n:"Echo",c:1,t:"skl",a:"🔁",d:S=>"Replay the last card you played"+(S&&S.last?` (${C[S.last].n})`:"")+".",p:async(S,e)=>{if(S.last&&S.last!=="echo"){const k=C[S.last];const t=k.tgt?(e&&e.hp>0?e:alive()[0]):null;if(!k.tgt||t)await k.p(S,t)}}},
 };
-const REWARDS=["whirl","ask","cleave","howl","bash","wall","taunt","thirdeye","spike","glimpse","stop","twofour","echo","quick","prata","bob"];
+const REWARDS=["foretell","whirl","ask","cleave","howl","bash","wall","taunt","thirdeye","spike","glimpse","stop","twofour","echo","quick","prata","bob"];
 
 /* ---------- three.js scene ---------- */
 const canvas=$("c"),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
@@ -249,9 +250,10 @@ function renderLabel(u){const pct=Math.max(0,u.hp/u.max*100),st=u.st||{},tags=[]
  const it=u.side==="foe"&&u.hp>0&&u.intent?intentHTML(u):"";
  u.el.className="lbl "+u.side+(u.hp<=0?" down":"")+(S.target===u?" tgt":"");
  u.el.innerHTML=`${it}<div class="nm">${E(u.name)}${u.block?`<span class="blk">🛡${u.block}</span>`:""}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="hpt">${u.hp<=0?(u.side==="hero"?"DOWN":"✕"):`${u.hp}/${u.max}`}</div><div class="st">${tags.join("")}</div>`}
-function intentHTML(u){const m=u.intent;if(u.st.stun)return`<div class="intent buf">⏸ frozen</div>`;
- if(m.dmg){const d=Math.floor((m.dmg+u.str)*(u.st.weak?.75:1));const who=m.all?"all":(S.taunt&&H("Theo").hp>0?"Theo":(m.tg&&m.tg.name));return`<div class="intent">🗡 ${d}${m.hits>1?"×"+m.hits:""}${who?` → ${E(who)}`:""}</div>`}
- return`<div class="intent ${m.cls||"buf"}">${m.ico||"✦"} ${E(m.n)}</div>`}
+function intentHTML(u){const now=moveHTML(u,u.intent,u.st.stun);return u.next?now+moveHTML(u,u.next,u.st.stun>1,"then "):now}
+function moveHTML(u,m,stun,pre=""){if(stun)return`<div class="intent buf">${pre}⏸ frozen</div>`;pre=pre?`<span style="opacity:.6">${pre}</span>`:"";
+ if(m.dmg){const d=Math.floor((m.dmg+u.str)*(u.st.weak?.75:1));const who=m.all?"all":(S.taunt&&H("Theo").hp>0?"Theo":(m.tg&&m.tg.name));return`<div class="intent">${pre}🗡 ${d}${m.hits>1?"×"+m.hits:""}${who?` → ${E(who)}`:""}</div>`}
+ return`<div class="intent ${m.cls||"buf"}">${pre}${m.ico||"✦"} ${E(m.n)}</div>`}
 const refresh=()=>{if(!S||!S.units)return;S.units.forEach(renderLabel);updHud()};
 
 /* ---------- combat state ---------- */
@@ -291,11 +293,22 @@ const FOES={
  duke:{n:"The Duke",hp:[125,125],top:2.2,boss:1,moves:[{n:"Ledger Strike",dmg:15},{n:"Collect Debts",dmg:7,hits:2,all:1},{n:"Compound Interest",ico:"📈",fx:"strall"},{n:"Call the Guard",ico:"📯",fx:"summon"}]},
 };
 const ENC={first:["guard","uncle"],easy:[["guard","guard"],["pigeon","pigeon","pigeon"],["uncle"],["shark"],["guard","pigeon"]],hard:[["guard","uncle"],["shark","pigeon"],["guard","guard","pigeon"],["uncle","pigeon","pigeon"]],elite:[["auntie"],["shark","shark"]],boss:["guard","duke","guard"]};
-function pickIntent(e){const d=FOES[e.k];let m;
- if(e.k==="duke"){const seq=[0,1,2,0,3,1];m=d.moves[seq[e.turn%seq.length]];if(m.fx==="summon"&&alive().length>=3)m=d.moves[0]}
+// rollMove(e,ahead): ahead=1 rolls the move after the current one (Future Sight)
+function rollMove(e,ahead=0){const d=FOES[e.k],turn=e.turn+ahead;let m;
+ if(e.k==="duke"){const seq=[0,1,2,0,3,1];m=d.moves[seq[turn%seq.length]];if(m.fx==="summon"&&alive().length>=3)m=d.moves[0]}
  else{let i;do{i=Math.floor(Math.random()*d.moves.length)}while(i===e.last&&Math.random()<.8);e.last=i;m=d.moves[i]}
- if(e.turn===0&&d.elite&&m.fx==="chope")m=d.moves[1];
- e.intent=Object.assign({hits:1},m);if(m.dmg&&!m.all)e.intent.tg=R(heroesUp())}
+ if(turn===0&&d.elite&&m.fx==="chope")m=d.moves[1];
+ const it=Object.assign({hits:1},m);if(m.dmg&&!m.all)it.tg=R(heroesUp());return it}
+function pickIntent(e){e.intent=e.next||rollMove(e);e.next=null}
+// Future Sight: lock in and reveal each enemy's following move
+function foreseeAll(){alive().forEach(e=>{if(!e.next)e.next=rollMove(e,1);popAt(e,"🔮 foreseen","#c6ff3d")});screenFlash("#c6ff3d");refresh()}
+// Future Sight: look at the top n of the draw pile and pick the order
+function peekReorder(n){if(!S.pile.length&&S.disc.length){S.pile=shuffle(S.disc);S.disc=[]}
+ let top=S.pile.splice(-Math.min(n,S.pile.length)).reverse();if(!top.length)return Promise.resolve();
+ return new Promise(res=>{const paint=()=>{const o=ov(`<div class="eyebrow">Future Sight</div><h2>🔮 The next draws</h2><p>Left is drawn first. Tap a card to move it to the front.</p>
+   <div class="choice">${top.map((k,i)=>`<div data-i="${i}"><div class="small" style="margin-bottom:4px">${i+1}${["st","nd","rd"][i]}</div>${cardHTML(k)}</div>`).join("")}</div><button class="btn" id="seen">Lock it in</button>`);
+  o.querySelectorAll("[data-i]").forEach(d=>d.onclick=()=>{const i=+d.dataset.i;if(i){top.unshift(top.splice(i,1)[0]);hap();paint()}});
+  o.querySelector("#seen").onclick=()=>{S.pile.push(...top.slice().reverse());closeOv();hap("medium");updHud();res()}};paint()})}
 async function foeAct(e){const m=e.intent;e.turn++;if(e.st.stun){e.st.stun--;popAt(e,"frozen","#b49bff");await sleep(450);return}
  const mul=e.st.weak?.75:1;
  if(m.dmg){for(let i=0;i<m.hits;i++){const tgts=m.all?heroesUp():[S.taunt&&H("Theo").hp>0?H("Theo"):(m.tg&&m.tg.hp>0?m.tg:R(heroesUp()))];if(!tgts[0])break;
@@ -373,7 +386,7 @@ function updHud(){if(!S||!RUN)return;$("energy").textContent=S.energy;$("draw").
 /* ---------- run / map ---------- */
 const SAVE="sng_debt_run_v1";const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(RUN))}catch(e){}};
 function newRun(){const party=ORDER.map(n=>{const p=(CAMP.party||[]).find(x=>x.n===n)||{};const max=p.hpmax||HEROES[n].hp;return{n,hp:p.hp!=null?Math.min(p.hp,max):max,max}});
- const deck=["chop","chop","bloodup","brace","brace","taunt",relic.bob?"bob":"brace","foretell","hex",relic.prata?"prata":"glimpse","bolt","bolt","quick"];
+ const deck=["chop","chop","bloodup","brace","brace","taunt",relic.bob?"bob":"brace","sight","hex",relic.prata?"prata":"glimpse","bolt","bolt","quick"];
  const map=[];for(let r=0;r<7;r++){const row=[];for(let c=0;c<3;c++){let t="fight";if(r>=1){const x=Math.random();t=x<.16?"rest":x<.3?"loot":x<.42&&r>=2?"elite":"fight"}if(r===0)t=c===1?"first":"fight";if(r===4)t="rest";if(r===3&&c===1)t="elite";row.push(t)}map.push(row)}
  map.push(["boss"]);RUN={heroes:party,deck,debt:(CAMP.debt&&CAMP.debt.gold)||10000,map,row:-1,col:null,rewind:relic.rewind,path:[],wins:0};save();showMap()}
 const ICON={fight:"⚔️",first:"🚪",elite:"💀",rest:"🍜",loot:"🧧",boss:"👑"},NAME={fight:"Fight",first:CAMP.scene.t,elite:"Elite",rest:"Hawker centre",loot:"Ang bao",boss:"The Duke"};
@@ -426,7 +439,7 @@ function title(){const saved=(()=>{try{return JSON.parse(localStorage.getItem(SA
  o.querySelector("#new").onclick=newRun;const c=o.querySelector("#cont");if(c)c.onclick=()=>{RUN=saved;showMap()};o.querySelector("#how").onclick=how}
 function how(){const o=ov(`<h2>How to play</h2><p style="text-align:left">Each turn you get <b>3 energy</b> and draw 5 cards. Every card belongs to a hero, so if a hero goes down, their cards stop working.</p>
  <p style="text-align:left">Tap an enemy to target it, then tap a card. The tag over each enemy shows what it will do next, and who it's aiming at.</p>
- <p style="text-align:left"><b style="color:#ff3d8b">Eli</b> hits hard and builds Fury (bonus damage for everyone). <b style="color:#3de1ff">Theo</b> makes Guard, a shared shield. <b style="color:#c6ff3d">Zac</b> draws, heals and curses. <b style="color:#8b5cff">Barn</b> bends time${relic.rewind?", and once per rest his 10s Rewind undoes the last enemy turn":""}.</p>
+ <p style="text-align:left"><b style="color:#ff3d8b">Eli</b> hits hard and builds Fury (bonus damage for everyone). <b style="color:#3de1ff">Theo</b> makes Guard, a shared shield. <b style="color:#c6ff3d">Zac</b> sees the future (Future Sight shows enemy moves 2 turns ahead), heals and curses. <b style="color:#8b5cff">Barn</b> bends time${relic.rewind?", and once per rest his 10s Rewind undoes the last enemy turn":""}.</p>
  <p style="text-align:left">Every fight pays gold to the Duke. Beat him at the top to clear the debt.</p><button class="btn" id="ok">Got it</button>`);o.querySelector("#ok").onclick=title}
 
 /* ---------- boot ---------- */
