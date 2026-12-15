@@ -1,46 +1,122 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bob · My week</title>
+<title>Bob</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:var(--tg-theme-bg-color,#111);--fg:var(--tg-theme-text-color,#eee);--hint:var(--tg-theme-hint-color,#999);
---card:var(--tg-theme-secondary-bg-color,#1c1c1e);--acc:var(--tg-theme-button-color,#5b8def);--acc-fg:var(--tg-theme-button-text-color,#fff)}
-*{box-sizing:border-box}body{margin:0;font:15px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:16px 14px 40px}
-h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--hint);font-size:13px;margin-bottom:16px}
-.cd{display:flex;gap:10px;overflow-x:auto;margin-bottom:18px;padding-bottom:4px}
-.cd div{flex:0 0 auto;background:var(--acc);color:var(--acc-fg);border-radius:14px;padding:10px 14px;min-width:110px}
-.cd b{display:block;font-size:24px}.cd span{font-size:12px;opacity:.9}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:18px 0 8px}
-.day{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}
-.day .d{font-weight:600;margin-bottom:4px}.day.today{outline:2px solid var(--acc)}
-.ev{display:flex;gap:10px;padding:3px 0}.ev .t{color:var(--hint);min-width:64px;font-variant-numeric:tabular-nums}
-.empty{color:var(--hint);font-size:13px}.rem{background:var(--card);border-radius:12px;padding:9px 12px;margin-bottom:6px;display:flex;gap:10px}
-.rem .t{color:var(--hint);min-width:92px;font-size:13px}
+/* Reverse design language: quiet grey ground, glass panels, one ink, one blue, .5px lips */
+:root{--bg-top:#f7f7f8;--bg-bot:#eceef1;--ink:#141414;--mute:#4f5361;--num:#042cec;--grey:#7d8494;
+--ask1:#3d66ff;--ask2:#2647c2;--ask3:#15225e;--ask4:#080b18;--ask5:#030407;--ask-text:rgba(242,244,250,.76);
+--red:#d61a2c;--orange:#d96400;--violet:#8b5cf6;--rad:24px;--lip:.5px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font:15px/1.45 "Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;color:var(--ink);
+background:radial-gradient(130% 900px at 50% 0,rgba(255,255,255,.8),transparent 70%),linear-gradient(var(--bg-top),var(--bg-bot)) fixed;
+padding:18px 12px calc(96px + env(safe-area-inset-bottom))}
+.lab{font-size:12px;letter-spacing:.02em;color:var(--mute);margin:0 0 6px}
+.ttl{font-weight:600;font-size:20px;letter-spacing:-.01em;margin:0 0 4px}
+.big{font-weight:700;letter-spacing:-.04em;font-size:56px;line-height:52px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mute)}
+.head{padding:4px 20px 14px}.head h1{font-weight:600;font-size:28px;letter-spacing:-.02em;line-height:32px;margin:0}
+.card{position:relative;border-radius:var(--rad);padding:22px 22px 24px;margin:0 0 12px;
+background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.1));
+backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);
+box-shadow:inset 0 0 0 var(--lip) rgba(255,255,255,.95),0 0 0 var(--lip) rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05),0 18px 40px -22px rgba(20,20,40,.22)}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.38),transparent 40%)}
+.ask{background:radial-gradient(120% 90% at 50% 110%,var(--ask1),var(--ask2) 30%,var(--ask3) 55%,var(--ask4) 80%,var(--ask5));color:#fff;text-align:center}
+.ask .note{color:var(--ask-text)}.ask .big{color:#fff}
+/* week strip: pressed wells */
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.dw{border:0;font:inherit;color:var(--ink);background:rgba(255,255,255,.35);border-radius:16px;padding:8px 0 9px;text-align:center;
+box-shadow:inset 0 1.3px 2px rgba(0,0,0,.18),inset 0 -0.5px 0 rgba(255,255,255,.95)}
+.dw b{display:block;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}.dw span{font-size:11px;color:var(--mute)}
+.dw i{display:block;width:5px;height:5px;border-radius:50%;margin:4px auto 0;background:transparent}
+.dw.has i{background:var(--num)}
+.dw.on{background:var(--num);color:#fff;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}.dw.on span{color:rgba(255,255,255,.8)}.dw.on i{background:#fff}
+.row{display:flex;gap:14px;padding:10px 0;align-items:baseline}
+.row+.row{box-shadow:0 -0.5px 0 rgba(20,20,20,.12)}
+.row .t{min-width:62px;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;white-space:nowrap}
+.row .x{flex:1}.row .x small{display:block;color:var(--mute);font-size:12px}
+.chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(4,44,236,.08);color:var(--num);margin-left:6px;white-space:nowrap}
+.chip.warn{background:rgba(214,26,44,.09);color:var(--red)}
+.cds{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cds .card{margin:0;padding:18px}
+.cds .big{font-size:44px;line-height:44px;color:var(--num)}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.4);box-shadow:inset 0 1.3px 2px rgba(0,0,0,.18),inset 0 -0.5px 0 #fff;overflow:hidden;margin:10px 0 4px}
+.bar>div{height:100%;background:var(--num);border-radius:99px}
+.chk{display:flex;gap:10px;padding:7px 0;align-items:center}.chk u{width:18px;height:18px;border-radius:6px;flex:0 0 auto;
+box-shadow:inset 0 1.3px 2px rgba(0,0,0,.18),inset 0 -0.5px 0 #fff;background:rgba(255,255,255,.4)}
+.chk.done u{background:var(--num);box-shadow:none}.chk.done span{color:var(--mute);text-decoration:line-through}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+/* tab bar: pills */
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:4px;overflow-x:auto;padding:6px;border-radius:99px;
+background:rgba(247,247,248,.7);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);
+box-shadow:inset 0 0 0 var(--lip) rgba(255,255,255,.95),0 0 0 var(--lip) rgba(0,0,0,.07),0 12px 30px -14px rgba(20,20,40,.3);scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;border:0;font:inherit;font-size:13px;color:var(--ink);background:transparent;padding:9px 14px;border-radius:99px;white-space:nowrap}
+nav button.on{background:rgba(255,255,255,.5);box-shadow:inset 0 1.3px 2px rgba(0,0,0,.18),inset 0 -0.5px 0 #fff;color:var(--num);font-weight:600}
+section{display:none}section.on{display:block}
 </style></head><body>
-<h1 id="hi">My week</h1><div class="sub" id="upd"></div>
-<div class="cd" id="cd"></div>
-<h2>Next 7 days</h2><div id="days"></div>
-<h2>Reminders</h2><div id="rems"></div>
+<div class="head"><p class="lab" id="upd"></p><h1 id="hi">Hey Eli</h1></div>
+<main>
+<section id="s-week" class="on"></section>
+<section id="s-rem"></section>
+<section id="s-trips"></section>
+<section id="s-bbdc"></section>
+<section id="s-people"></section>
+<section id="s-money"></section>
+<section id="s-vlogs"></section>
+</main>
+<nav id="nav"></nav>
 <script>
-const tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand();}
-function load(){try{const h=new URLSearchParams(location.hash.slice(1)).get("d");if(!h)return null;
- const s=atob(h.replace(/-/g,"+").replace(/_/g,"/"));return JSON.parse(decodeURIComponent(escape(s)));}catch(e){return null}}
-const D=load()||{events:[],reminders:[],countdowns:[],updated:null};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const tz="Asia/Singapore", now=new Date();
-const dkey=d=>d.toLocaleDateString("en-CA",{timeZone:tz});
-const name=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.first_name;
-document.getElementById("hi").textContent=(name?"Hey "+name:"My week")+" 👋";
-document.getElementById("upd").textContent=D.updated?"Updated "+new Date(D.updated).toLocaleString("en-SG",{timeZone:tz,weekday:"short",hour:"numeric",minute:"2-digit"}):"No data yet: ask Bob to refresh";
-document.getElementById("cd").innerHTML=(D.countdowns||[]).map(c=>{const n=Math.ceil((new Date(c.date+"T00:00:00+08:00")-now)/864e5);
- return n>=0?`<div><b>${n}</b><span>days to ${esc(c.label)}</span></div>`:""}).join("");
-let html="";for(let i=0;i<7;i++){const d=new Date(now.getTime()+i*864e5),k=dkey(d);
- const evs=(D.events||[]).filter(e=>e.allDay?(k>=e.start&&k<e.end):dkey(new Date(e.start))===k)
-  .sort((a,b)=>(a.allDay?0:1)-(b.allDay?0:1)||String(a.start).localeCompare(b.start));
- html+=`<div class="day${i==0?" today":""}"><div class="d">${i==0?"Today":i==1?"Tomorrow":d.toLocaleDateString("en-SG",{timeZone:tz,weekday:"long"})} · ${d.toLocaleDateString("en-SG",{timeZone:tz,day:"numeric",month:"short"})}</div>`+
- (evs.length?evs.map(e=>`<div class="ev"><span class="t">${e.allDay?"all day":new Date(e.start).toLocaleTimeString("en-SG",{timeZone:tz,hour:"numeric",minute:"2-digit"})}</span><span>${esc(e.t)}</span></div>`).join(""):`<div class="empty">Free</div>`)+`</div>`}
-document.getElementById("days").innerHTML=html;
-const rs=(D.reminders||[]).filter(r=>new Date(r.due)>now).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,8);
-document.getElementById("rems").innerHTML=rs.length?rs.map(r=>`<div class="rem"><span class="t">${new Date(r.due).toLocaleString("en-SG",{timeZone:tz,day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</span><span>${esc(r.text)}</span></div>`).join(""):`<div class="empty">None coming up</div>`;
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#f7f7f8");tg.setBackgroundColor("#eceef1")}catch(e){}}
+function load(){try{const h=new URLSearchParams(location.hash.slice(1)).get("d");if(!h)return null;const b=atob(h.replace(/-/g,"+").replace(/_/g,"/"));
+ return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}catch(e){return null}}
+const D=Object.assign({events:[],reminders:[],countdowns:[],trips:[],bbdc:null,people:[],money:null,vlogs:[]},load()||{});
+const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tz="Asia/Singapore",now=new Date(),key=d=>d.toLocaleDateString("en-CA",{timeZone:tz});
+const fmt=(d,o)=>new Date(d).toLocaleString("en-SG",Object.assign({timeZone:tz},o));
+const days=n=>Math.ceil((new Date(n+"T00:00:00+08:00")-now)/864e5);
+const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;document.getElementById("hi").textContent="Hey "+(u&&u.first_name||"Eli");
+document.getElementById("upd").textContent=D.updated?"Updated "+fmt(D.updated,{weekday:"short",hour:"numeric",minute:"2-digit"}):"No data yet. Ask Bob to refresh.";
+const evOn=k=>D.events.filter(e=>e.allDay?(k>=e.start&&k<e.end):key(new Date(e.start))===k).sort((a,b)=>(a.allDay?0:1)-(b.allDay?0:1)||String(a.start).localeCompare(b.start));
+const evRow=e=>`<div class="row"><span class="t">${e.allDay?"All day":fmt(e.start,{hour:"numeric",minute:"2-digit"})}</span><span class="x">${E(e.t)}</span></div>`;
+/* Week */
+let sel=key(now);
+function week(){const ds=[...Array(7)].map((_,i)=>new Date(now.getTime()+i*864e5));
+ const cd=D.countdowns.filter(c=>days(c.date)>=0).slice(0,4).map(c=>`<div class="card"><div class="big">${days(c.date)}</div><div class="note">days to ${E(c.label)}</div></div>`).join("");
+ const list=evOn(sel);
+ document.getElementById("s-week").innerHTML=
+ `<div class="card"><p class="lab">${fmt(sel+"T12:00:00+08:00",{month:"long",year:"numeric"})}</p><div class="strip">${ds.map(d=>{const k=key(d);
+  return `<button class="dw${k===sel?" on":""}${evOn(k).length?" has":""}" data-k="${k}"><span>${fmt(d,{weekday:"short"})}</span><b>${fmt(d,{day:"numeric"})}</b><i></i></button>`}).join("")}</div></div>
+ <div class="card"><p class="lab">${sel===key(now)?"Today":fmt(sel+"T12:00:00+08:00",{weekday:"long",day:"numeric",month:"short"})}</p>${list.length?list.map(evRow).join(""):`<div class="empty">Nothing on. Free day.</div>`}</div>
+ ${cd?`<div class="cds">${cd}</div>`:""}
+ <div class="card" style="margin-top:12px"><p class="lab">Coming up</p>${D.events.filter(e=>(e.allDay?e.start:key(new Date(e.start)))>key(new Date(now.getTime()+6*864e5))).slice(0,5).map(e=>`<div class="row"><span class="t">${fmt((e.allDay?e.start+"T12:00:00+08:00":e.start),{day:"numeric",month:"short"})}</span><span class="x">${E(e.t)}</span></div>`).join("")||`<div class="empty">Nothing further yet</div>`}</div>`;
+ document.querySelectorAll(".dw").forEach(b=>b.onclick=()=>{sel=b.dataset.k;tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged();week()})}
+/* Reminders */
+function rem(){const r=D.reminders.filter(x=>new Date(x.due)>now).sort((a,b)=>a.due.localeCompare(b.due));
+ document.getElementById("s-rem").innerHTML=`<div class="card"><p class="lab">Reminders</p><p class="ttl">${r.length} coming up</p>${r.map(x=>`<div class="row"><span class="t">${fmt(x.due,{day:"numeric",month:"short"})}<br>${fmt(x.due,{hour:"numeric",minute:"2-digit"})}</span><span class="x">${E(x.text)}</span></div>`).join("")||`<div class="empty">None set</div>`}</div>
+ <div class="card ask"><p class="ttl" style="color:#fff">New reminder</p><p class="note">Just text Bob: "remind me to … at …"</p></div>`}
+/* Trips */
+function trips(){document.getElementById("s-trips").innerHTML=D.trips.map(t=>`<div class="card"><p class="lab">${E(t.dates)}</p><p class="ttl">${E(t.name)}</p>
+ ${days(t.start)>=0?`<div class="big" style="color:var(--num);margin:8px 0 2px">${days(t.start)}</div><div class="note">days to go</div>`:""}</div>
+ ${(t.sections||[]).map(s=>`<div class="card"><p class="lab">${E(s.label)}</p>${(s.rows||[]).map(r=>`<div class="row"><span class="x">${E(r.t)}${r.warn?`<span class="chip warn">${E(r.warn)}</span>`:""}<small>${E(r.note||"")}</small></span></div>`).join("")}
+ ${(s.checks||[]).map(c=>`<div class="chk${c.done?" done":""}"><u></u><span>${E(c.t)}</span></div>`).join("")}</div>`).join("")}`).join("")||`<div class="card"><div class="empty">No trips yet</div></div>`}
+/* BBDC */
+function bbdc(){const b=D.bbdc;document.getElementById("s-bbdc").innerHTML=b?`<div class="card"><p class="lab">${E(b.cls||"Driving licence")}</p><p class="ttl">${E(b.stage||"")}</p>
+ <div class="bar"><div style="width:${Math.min(100,Math.round((b.done||0)/(b.total||1)*100))}%"></div></div><div class="note">${b.done||0} of ${b.total||"?"} lessons</div></div>
+ <div class="card"><p class="lab">Booked</p>${(b.booked||[]).map(x=>`<div class="row"><span class="t">${E(x.when)}</span><span class="x">${E(x.t)}</span></div>`).join("")||`<div class="empty">Nothing booked</div>`}</div>
+ <div class="card"><p class="lab">Steps</p>${(b.steps||[]).map(c=>`<div class="chk${c.done?" done":""}"><u></u><span>${E(c.t)}</span></div>`).join("")}</div>`
+ :`<div class="card"><p class="lab">BBDC</p><p class="ttl">Waiting on your details</p><p class="note">Send Bob your stage, lessons done and any booked dates, or a screenshot of your BBDC page.</p></div>`}
+/* People */
+function people(){document.getElementById("s-people").innerHTML=`<div class="card"><p class="lab">Birthdays and dates</p>${D.people.map(p=>`<div class="row"><span class="t">${E(p.date)}</span><span class="x">${E(p.t)}${p.inDays!=null?`<span class="chip">${p.inDays} days</span>`:""}<small>${E(p.note||"")}</small></span></div>`).join("")||`<div class="empty">None yet</div>`}</div>`}
+/* Money */
+function money(){const m=D.money;document.getElementById("s-money").innerHTML=m&&m.items&&m.items.length?`<div class="card"><p class="lab">This month</p><div class="big">S$${E(m.total)}</div></div><div class="card">${m.items.map(i=>`<div class="row"><span class="t">${E(i.date)}</span><span class="x">${E(i.t)}</span><span class="t" style="text-align:right">S$${E(i.amt)}</span></div>`).join("")}</div>`
+ :`<div class="card"><p class="lab">Spending</p><p class="ttl">Nothing logged yet</p><p class="note">Text Bob what you spend ("lunch 12.50") and it shows up here.</p></div>`}
+/* Vlogs */
+function vlogs(){document.getElementById("s-vlogs").innerHTML=`<div class="card"><p class="lab">Vlogs</p>${D.vlogs.map(v=>`<div class="row"><span class="x">${E(v.t)}<small>${E(v.status)}</small></span></div>`).join("")||`<div class="empty">No edits in progress</div>`}</div>`}
+const TABS=[["week","Week",week],["rem","Reminders",rem],["trips","Trips",trips],["bbdc","BBDC",bbdc],["people","People",people],["money","Money",money],["vlogs","Vlogs",vlogs]];
+TABS.forEach(t=>t[2]());
+const nav=document.getElementById("nav");nav.innerHTML=TABS.map((t,i)=>`<button data-s="${t[0]}"${i?"":' class="on"'}>${t[1]}</button>`).join("");
+nav.onclick=e=>{const b=e.target.closest("button");if(!b)return;nav.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+ document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.s));window.scrollTo(0,0);tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged()};
 </script></body></html>
