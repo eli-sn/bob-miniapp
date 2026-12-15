@@ -72,6 +72,22 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 @keyframes fl{from{opacity:.55}to{opacity:0}}
 .tip{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(0,0,0,.75);border:1px solid var(--line);padding:7px 12px;border-radius:99px;font-size:12px;font-weight:700;z-index:6;white-space:nowrap;animation:fade .2s}
 .small{font-size:12px;color:var(--mute)}
+.lbl .you{font-size:8px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#07070c;background:var(--lime);border-radius:5px;padding:0 3px;vertical-align:1px}
+#party{display:flex;gap:6px;justify-content:center;margin-bottom:6px;flex-wrap:wrap}
+#party:empty{display:none}
+.pc{display:flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border-radius:99px;background:rgba(0,0,0,.55);border:1.5px solid var(--line);font-size:11px;font-weight:800;color:var(--mute);cursor:pointer}
+.pc i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#07070c}
+.pc.me{color:var(--fg)}.pc.on{border-color:var(--lime);box-shadow:0 0 10px rgba(198,255,61,.35)}.pc.rdy{opacity:.55}.pc.dn{opacity:.3}
+.wait{font-size:12px;color:var(--mute);font-weight:700;text-align:center;margin-bottom:4px;text-shadow:0 1px 3px #000}.wait:empty{display:none}
+.seat{width:150px;padding:12px 8px;border-radius:16px;background:rgba(255,255,255,.06);border:1.5px solid var(--line);cursor:pointer;color:var(--fg);font:inherit}
+.seat .av{width:40px;height:40px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-size:18px;color:#07070c}
+.seat b{display:block;font-size:15px}.seat small{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+.seat.mine{border-color:var(--lime);background:rgba(198,255,61,.1)}.seat.taken{opacity:.75}
+.seat .who{margin-top:6px;font-size:11px;font-weight:800;color:var(--mute)}.seat.mine .who{color:var(--lime)}.seat.taken .who{color:var(--cyan)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#555;margin-right:4px;vertical-align:1px}.dot.live{background:var(--lime);box-shadow:0 0 6px var(--lime)}
+.code{font-size:34px;font-weight:900;letter-spacing:.25em;color:var(--lime);font-variant-numeric:tabular-nums}
+.rooms{display:flex;flex-direction:column;gap:8px;width:260px;margin:12px auto}
+input.cin{font:inherit;font-size:22px;font-weight:900;letter-spacing:.3em;text-transform:uppercase;text-align:center;width:180px;padding:10px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);user-select:text;-webkit-user-select:text}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
@@ -80,8 +96,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
   <div class="t"><b id="floor">Floor 1</b><small id="where">Sngapura</small></div>
   <span class="pill" title="Debt to the Duke">🪙 <span class="debt" id="debt">10,000</span></span>
   <button class="btn ghost" id="rewind" style="padding:8px 10px;font-size:13px;display:none">⟲ 10s</button>
+  <button class="btn ghost" id="seatsBtn" style="padding:8px 10px;font-size:13px;display:none">👥</button>
  </div>
  <div id="bottom">
+  <div class="wait" id="wait"></div><div id="party"></div>
   <div class="bar2"><div class="energy" id="energy">3</div>
    <div class="piles"><span id="draw">Draw 0</span>·<span id="disc">Discard 0</span><span class="guard" id="guard">🛡 0</span></div>
    <button class="btn" id="end">End turn</button></div>
@@ -93,8 +111,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js";
 const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#07070c");tg.setBackgroundColor("#07070c");tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
 const $=id=>document.getElementById(id),E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const sleep=ms=>new Promise(r=>setTimeout(r,ms)),R=a=>a[Math.floor(Math.random()*a.length)],rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const hap=(k="light")=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(k)}catch(e){}};
+/* seeded rng: every phone in a party runs the same simulation from the same seed + action log */
+let rngS=1;const rng=()=>{rngS=rngS+0x6D2B79F5|0;let t=Math.imul(rngS^rngS>>>15,1|rngS);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const R=a=>a[Math.floor(rng()*a.length)],rint=(a,b)=>a+Math.floor(rng()*(b-a+1));
+const cR=a=>a[Math.floor(Math.random()*a.length)],crint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));// cosmetic only
+let FAST=false;// true while catching up on a backlog of actions: skip animations
+const backlog=()=>{let i=NET.applied;while(NET.log[i])i++;return i-NET.applied};
+const sleep=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,ms*(backlog()>0?.45:1)));
+const hap=(k="light")=>{if(FAST)return;try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(k)}catch(e){}};
 const num=n=>Math.max(0,Math.round(n)).toLocaleString("en-SG");
 const goHub=()=>{location.href="g.html?tab=dnd"};
 $("back").onclick=goHub;if(tg&&tg.BackButton){tg.BackButton.show();tg.BackButton.onClick(goHub)}
@@ -119,6 +143,7 @@ const C={
  bob:{o:"Theo",n:"Pocket Bob",c:1,t:"skl",a:"🤖",d:()=>"Bob pops out. Gain 5 Guard, draw 1.",p:S=>{guard(5);draw(1)}},
  bash:{o:"Theo",n:"Shield Bash",c:1,t:"atk",tgt:1,a:"🔨",d:S=>`Deal damage equal to Guard (${S?S.guard:0}).`,p:(S,e)=>hit(e,S.guard,"Theo",true)},
  wall:{o:"Theo",n:"Iron Wall",c:2,t:"skl",a:"🧱",d:()=>"Gain 15 Guard.",p:S=>guard(15)},
+ sight:{o:"Zac",n:"Future Sight",c:1,t:"skl",a:"🔮",d:()=>"See every enemy's next 2 moves. Peek at the top 3 draw cards and reorder them. Draw 1.",p:S=>{foreseeAll();peekStart(3)}},
  foretell:{o:"Zac",n:"Foretell",c:1,t:"skl",a:"🔮",d:()=>"Draw 2.",p:S=>draw(2)},
  hex:{o:"Zac",n:"Hex",c:1,t:"skl",tgt:1,a:"🌀",d:()=>"Apply 2 Vulnerable (takes 50% more).",p:(S,e)=>addSt(e,"vuln",2)},
  prata:{o:"Zac",n:"Prata of Insight",c:1,t:"skl",a:"🫓",d:()=>`Heal the lowest hero ${relic.prata?7:5}. Draw 1.`,p:S=>{const h=heroesUp().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];h&&heal(h,relic.prata?7:5);draw(1)}},
@@ -126,12 +151,12 @@ const C={
  thirdeye:{o:"Zac",n:"Third Eye",c:1,t:"skl",a:"🧿",d:()=>"Apply 2 Weak to ALL enemies.",p:S=>alive().forEach(e=>addSt(e,"weak",2))},
  spike:{o:"Zac",n:"Mind Spike",c:1,t:"atk",tgt:1,a:"⚡",d:()=>`Deal ${dmgP(5,"Zac")} +4 per debuff on target.`,p:(S,e)=>hit(e,5+4*((e.st.weak?1:0)+(e.st.vuln?1:0)+(e.st.stun?1:0)),"Zac")},
  bolt:{o:"Barn",n:"Time Bolt",c:1,t:"atk",tgt:1,a:"⏱",d:()=>`Deal ${dmgP(6,"Barn")} damage.`,p:(S,e)=>hit(e,6,"Barn")},
- quick:{o:"Barn",n:"Quickening",c:0,t:"skl",x:1,a:"⏩",d:()=>"Gain 1 energy. Exhaust.",p:S=>{S.energy+=1}},
+ quick:{o:"Barn",n:"Quickening",c:0,t:"skl",x:1,a:"⏩",d:()=>"Gain 1 energy. Exhaust.",p:S=>{P.energy+=1}},
  stop:{o:"Barn",n:"Stop Clock",c:2,t:"skl",tgt:1,x:1,a:"⏸",d:()=>"Target skips its next turn. Exhaust.",p:(S,e)=>addSt(e,"stun",1)},
  twofour:{o:"Barn",n:"2:47 AM",c:1,t:"atk",a:"🕑",d:()=>`Deal ${dmgP(4,"Barn")} to ALL enemies. Draw 1.`,p:S=>{alive().forEach(e=>hit(e,4,"Barn"));draw(1)}},
- echo:{o:"Barn",n:"Echo",c:1,t:"skl",a:"🔁",d:S=>"Replay the last card you played"+(S&&S.last?` (${C[S.last].n})`:"")+".",p:async(S,e)=>{if(S.last&&S.last!=="echo"){const k=C[S.last];const t=k.tgt?(e&&e.hp>0?e:alive()[0]):null;if(!k.tgt||t)await k.p(S,t)}}},
+ echo:{o:"Barn",n:"Echo",c:1,t:"skl",a:"🔁",d:(S,pl)=>"Replay the last card you played"+(pl&&pl.last?` (${C[pl.last].n})`:"")+".",p:async(S,e)=>{if(P.last&&P.last!=="echo"){const k=C[P.last];const t=k.tgt?(e&&e.hp>0?e:alive()[0]):null;if(!k.tgt||t)await k.p(S,t)}}},
 };
-const REWARDS=["whirl","ask","cleave","howl","bash","wall","taunt","thirdeye","spike","glimpse","stop","twofour","echo","quick","prata","bob"];
+const REWARDS=["foretell","whirl","ask","cleave","howl","bash","wall","taunt","thirdeye","spike","glimpse","stop","twofour","echo","quick","prata","bob"];
 
 /* ---------- three.js scene ---------- */
 const canvas=$("c"),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
@@ -153,8 +178,8 @@ const plat=mesh(new THREE.CylinderGeometry(7,7.4,.6,48),M("#1b1726",{roughness:.
  for(let x=-6;x<=6;x++)for(let z=-6;z<=6;z++){if(x*x+z*z>40)continue;const t=mesh(tg2,(x+z)&1?ta:tb,false);t.position.set(x,.02,z);tiles.add(t)}arena.add(tiles)}
 const rim=new THREE.Mesh(new THREE.TorusGeometry(7.1,.06,8,96),new THREE.MeshBasicMaterial({color:"#c6ff3d"}));rim.rotation.x=Math.PI/2;rim.position.y=.02;arena.add(rim);
 // skyline
-{const sk=new THREE.Group();for(let i=0;i<46;i++){const a=i/46*Math.PI*2,r=rint(17,24),h=rint(3,13);const b=mesh(new THREE.BoxGeometry(rint(2,4),h,rint(2,4)),M("#120f1d",{roughness:.9}),false);b.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);b.lookAt(0,h/2-1,0);sk.add(b);
- for(let w=0;w<4;w++){const win=new THREE.Mesh(new THREE.PlaneGeometry(.4,.25),new THREE.MeshBasicMaterial({color:R(["#ffb03d","#3de1ff","#ff3d8b","#c6ff3d"])}));win.position.set(Math.cos(a)*(r-1.6),rint(1,Math.max(1,h-2)),Math.sin(a)*(r-1.6));win.lookAt(0,win.position.y,0);sk.add(win)}}
+{const sk=new THREE.Group();for(let i=0;i<46;i++){const a=i/46*Math.PI*2,r=crint(17,24),h=crint(3,13);const b=mesh(new THREE.BoxGeometry(crint(2,4),h,crint(2,4)),M("#120f1d",{roughness:.9}),false);b.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);b.lookAt(0,h/2-1,0);sk.add(b);
+ for(let w=0;w<4;w++){const win=new THREE.Mesh(new THREE.PlaneGeometry(.4,.25),new THREE.MeshBasicMaterial({color:cR(["#ffb03d","#3de1ff","#ff3d8b","#c6ff3d"])}));win.position.set(Math.cos(a)*(r-1.6),crint(1,Math.max(1,h-2)),Math.sin(a)*(r-1.6));win.lookAt(0,win.position.y,0);sk.add(win)}}
  scene.add(sk)}
 // floating dust
 const dust=(()=>{const g=new THREE.BufferGeometry(),n=260,p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*24;p[i*3+1]=Math.random()*9;p[i*3+2]=(Math.random()-.5)*24}
@@ -227,7 +252,7 @@ let W=1,Hh=1;function resize(){W=innerWidth;Hh=innerHeight;renderer.setSize(W,Hh
 addEventListener("resize",resize);resize();
 
 /* ---------- tweens + render loop ---------- */
-const tweens=[];const tween=(dur,fn)=>new Promise(r=>tweens.push({t0:performance.now(),dur,fn,r}));
+const tweens=[];const tween=(dur,fn)=>{if(FAST){fn(1);return Promise.resolve()}return new Promise(r=>tweens.push({t0:performance.now(),dur,fn,r}))};
 let shake=0;const clock=new THREE.Clock();
 function loop(){requestAnimationFrame(loop);const t=clock.getElapsedTime(),now=performance.now();
  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],p=Math.min(1,(now-w.t0)/w.dur);w.fn(p);if(p>=1){tweens.splice(i,1);w.r()}}
@@ -237,7 +262,7 @@ function loop(){requestAnimationFrame(loop);const t=clock.getElapsedTime(),now=p
   if(g.userData.spin)g.userData.spin.rotation.y=t*2.5;if(g.userData.wings)g.userData.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*Math.sin(t*14)*.5)}
  dust.rotation.y=t*.02;rim.material.color.setHSL((t*.05)%1,.9,.6);
  dome.material.opacity+=(((S&&S.guard>0)?.16:0)-dome.material.opacity)*.12;dome.rotation.y=t*.15;
- if(S&&S.target&&S.target.hp>0&&S.phase==="player"){ring.visible=true;ring.position.x=S.target.home.x;ring.position.z=S.target.home.z;ring.scale.setScalar(S.target.g.userData.s*(1+Math.sin(t*5)*.06))}else ring.visible=false;
+ const TG=curTarget();if(TG&&S.phase==="player"){ring.visible=true;ring.position.x=TG.home.x;ring.position.z=TG.home.z;ring.scale.setScalar(TG.g.userData.s*(1+Math.sin(t*5)*.06))}else ring.visible=false;
  const base=camera.position.clone();if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake*=.86;if(shake<.005)shake=0}
  renderer.render(scene,camera);camera.position.copy(base);placeLabels()}
 
@@ -247,39 +272,57 @@ function placeLabels(){if(!S||!S.units)return;for(const u of S.units){if(!u.el)c
 function renderLabel(u){const pct=Math.max(0,u.hp/u.max*100),st=u.st||{},tags=[];
  if(u.side==="foe"){if(st.vuln)tags.push(`<span style="color:#ff9ec4">Vuln ${st.vuln}</span>`);if(st.weak)tags.push(`<span style="color:#d2ff8a">Weak ${st.weak}</span>`);if(st.stun)tags.push(`<span style="color:#b49bff">Frozen</span>`);if(u.str)tags.push(`<span style="color:#ffc43d">Str +${u.str}</span>`)}
  const it=u.side==="foe"&&u.hp>0&&u.intent?intentHTML(u):"";
- u.el.className="lbl "+u.side+(u.hp<=0?" down":"")+(S.target===u?" tgt":"");
- u.el.innerHTML=`${it}<div class="nm">${E(u.name)}${u.block?`<span class="blk">🛡${u.block}</span>`:""}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="hpt">${u.hp<=0?(u.side==="hero"?"DOWN":"✕"):`${u.hp}/${u.max}`}</div><div class="st">${tags.join("")}</div>`}
-function intentHTML(u){const m=u.intent;if(u.st.stun)return`<div class="intent buf">⏸ frozen</div>`;
- if(m.dmg){const d=Math.floor((m.dmg+u.str)*(u.st.weak?.75:1));const who=m.all?"all":(S.taunt&&H("Theo").hp>0?"Theo":(m.tg&&m.tg.name));return`<div class="intent">🗡 ${d}${m.hits>1?"×"+m.hits:""}${who?` → ${E(who)}`:""}</div>`}
- return`<div class="intent ${m.cls||"buf"}">${m.ico||"✦"} ${E(m.n)}</div>`}
+ u.el.className="lbl "+u.side+(u.hp<=0?" down":"")+(u.side==="foe"&&curTarget()===u?" tgt":"");
+ const you=u.side==="hero"&&MP()&&RUN.seats[u.name]===ME?' <span class="you">you</span>':"";
+ u.el.innerHTML=`${it}<div class="nm">${E(u.name)}${you}${u.block?`<span class="blk">🛡${u.block}</span>`:""}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="hpt">${u.hp<=0?(u.side==="hero"?"DOWN":"✕"):`${u.hp}/${u.max}`}</div><div class="st">${tags.join("")}</div>`}
+function intentHTML(u){const now=moveHTML(u,u.intent,u.st.stun);return u.next?now+moveHTML(u,u.next,u.st.stun>1,"then "):now}
+function moveHTML(u,m,stun,pre=""){if(stun)return`<div class="intent buf">${pre}⏸ frozen</div>`;pre=pre?`<span style="opacity:.6">${pre}</span>`:"";
+ if(m.dmg){const d=Math.floor((m.dmg+u.str)*(u.st.weak?.75:1)*DMGX());const who=m.all?"all":(S.taunt&&H("Theo").hp>0?"Theo":(m.tg&&m.tg.name));return`<div class="intent">${pre}🗡 ${d}${m.hits>1?"×"+m.hits:""}${who?` → ${E(who)}`:""}</div>`}
+ return`<div class="intent ${m.cls||"buf"}">${pre}${m.ico||"✦"} ${E(m.n)}</div>`}
 const refresh=()=>{if(!S||!S.units)return;S.units.forEach(renderLabel);updHud()};
 
+/* ---------- live co-op config ----------
+   Every phone runs the same deterministic simulation. Phones only exchange an ordered log of actions
+   (play card, end turn, pick path...) through Supabase; the seed + log fully determine the run.
+   The key below is a public client key: the tables only allow reading and appending game actions. */
+const SB_URL="",SB_KEY="";
+const ME=(()=>{try{let v=localStorage.getItem("dr_pid");if(!v){v=Math.random().toString(36).slice(2,10);localStorage.setItem("dr_pid",v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
+
 /* ---------- combat state ---------- */
-let S=null;let RUN=null;
+let S=null;let RUN=null;let P=null;// P = the hand (pool) whose card is resolving
+const UI={pool:null,target:null,pending:new Set(),endPending:false,seats:false,key:""};
+const NET={log:[],applied:0,busy:false,send:null,code:null,online:[],kind:null};
+const MP=()=>!!(RUN&&RUN.mode==="mp");
+const HPX=()=>MP()?3:1,DMGX=()=>MP()?1.5:1;// 4 hands of 3 energy hit much harder than 1 shared hand
+const poolIds=()=>MP()?ORDER.slice():["party"];
+const poolHeroes=id=>id==="party"?ORDER:[id];
 const H=n=>S.units.find(u=>u.side==="hero"&&u.name===n);
 const heroesUp=()=>S.units.filter(u=>u.side==="hero"&&u.hp>0);
 const alive=()=>S.units.filter(u=>u.side==="foe"&&u.hp>0);
+const poolUp=id=>poolHeroes(id).some(n=>{const h=H(n);return h&&h.hp>0});
+const myPools=()=>!RUN?[]:MP()?poolIds().filter(id=>RUN.seats[id]===ME):poolIds();
+const curPool=()=>{if(!S||!S.pools)return null;const mine=myPools();if(!mine.includes(UI.pool))UI.pool=mine.find(id=>!S.pools[id].ready)||mine[0]||null;return UI.pool?S.pools[UI.pool]:null};
+function curTarget(){if(!S||!S.units||!S.phase)return null;if(!(UI.target&&UI.target.hp>0&&S.units.includes(UI.target)))UI.target=alive()[0]||null;return UI.target}
 function dmgP(b,o){const ax=relic.axe&&o==="Eli"?2:0;if(!S||S.phase!=="player"&&S.phase!=="enemy")return b+ax;let d=b+(S.fury||0)+ax;if(S.pweak)d=Math.floor(d*.75);return d}
-function popAt(u,txt,col){const[x,y]=scr(u,-.4);const p=document.createElement("div");p.className="pop";p.textContent=txt;p.style.color=col;p.style.left=x+"px";p.style.top=y+"px";document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
-function flashUnit(u,col){u.g.traverse(o=>{if(o.isMesh&&o.material.emissive){const m=o.material;if(!m.userData.e0){m.userData.e0=m.emissive.clone();m.userData.i0=m.emissiveIntensity}m.emissive.set(col);m.emissiveIntensity=1.2}});
+function popAt(u,txt,col){if(FAST||!u)return;const[x,y]=scr(u,-.4);const p=document.createElement("div");p.className="pop";p.textContent=txt;p.style.color=col;p.style.left=x+"px";p.style.top=y+"px";document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
+function flashUnit(u,col){if(FAST)return;u.g.traverse(o=>{if(o.isMesh&&o.material.emissive){const m=o.material;if(!m.userData.e0){m.userData.e0=m.emissive.clone();m.userData.i0=m.emissiveIntensity}m.emissive.set(col);m.emissiveIntensity=1.2}});
  setTimeout(()=>u.g.traverse(o=>{if(o.isMesh&&o.material.userData.e0){o.material.emissive.copy(o.material.userData.e0);o.material.emissiveIntensity=o.material.userData.i0}}),140)}
-function screenFlash(col){const f=document.createElement("div");f.className="flash";f.style.background=col;document.body.appendChild(f);setTimeout(()=>f.remove(),500)}
-function burst(u,col){const g=new THREE.BufferGeometry(),n=40,p=new Float32Array(n*3),vel=[];const o=u.g.position;for(let i=0;i<n;i++){p[i*3]=o.x;p[i*3+1]=o.y+1*u.g.userData.s;p[i*3+2]=o.z;vel.push(new THREE.Vector3((Math.random()-.5)*.25,Math.random()*.22,(Math.random()-.5)*.25))}
+function screenFlash(col){if(FAST)return;const f=document.createElement("div");f.className="flash";f.style.background=col;document.body.appendChild(f);setTimeout(()=>f.remove(),500)}
+function burst(u,col){if(FAST)return;const g=new THREE.BufferGeometry(),n=40,p=new Float32Array(n*3),vel=[];const o=u.g.position;for(let i=0;i<n;i++){p[i*3]=o.x;p[i*3+1]=o.y+1*u.g.userData.s;p[i*3+2]=o.z;vel.push(new THREE.Vector3((Math.random()-.5)*.25,Math.random()*.22,(Math.random()-.5)*.25))}
  g.setAttribute("position",new THREE.BufferAttribute(p,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({color:col,size:.13,transparent:true}));scene.add(pts);
  tween(650,q=>{for(let i=0;i<n;i++){p[i*3]+=vel[i].x;p[i*3+1]+=vel[i].y;p[i*3+2]+=vel[i].z;vel[i].y-=.012}g.attributes.position.needsUpdate=true;pts.material.opacity=1-q}).then(()=>{scene.remove(pts);g.dispose()})}
 function lunge(u,to,dist=1.1){const a=u.home.clone(),dir=to.home.clone().sub(a).setY(0).normalize().multiplyScalar(dist);return tween(300,p=>{const k=Math.sin(p*Math.PI);u.g.position.x=a.x+dir.x*k;u.g.position.z=a.z+dir.z*k})}
 function hit(e,base,owner,raw){if(!e||e.hp<=0)return;let d=raw?base:dmgP(base,owner);if(e.st.vuln)d=Math.floor(d*1.5);
- const b=Math.min(e.block,d);e.block-=b;d-=b;e.hp=Math.max(0,e.hp-d);popAt(e,d>0?"-"+d:"🛡",d>0?"#ff3d8b":"#3de1ff");flashUnit(e,"#ff2255");burst(e,HEROES[owner]?HEROES[owner].col:"#fff");shake=Math.max(shake,d>12?.35:.18);hap(d>12?"heavy":"medium");
+ const b=Math.min(e.block,d);e.block-=b;d-=b;e.hp=Math.max(0,e.hp-d);popAt(e,d>0?"-"+d:"🛡",d>0?"#ff3d8b":"#3de1ff");flashUnit(e,"#ff2255");burst(e,HEROES[owner]?HEROES[owner].col:"#fff");if(!FAST)shake=Math.max(shake,d>12?.35:.18);hap(d>12?"heavy":"medium");
  const h=H(owner);if(h&&h.hp>0)lunge(h,e);if(e.hp<=0)die(e);renderLabel(e)}
-function die(u){const g=u.g;tween(500,p=>{g.rotation.z=p*1.4*(u.side==="hero"?1:-1);g.position.y=-p*.3;if(u.side==="foe")g.scale.setScalar(g.userData.s*(1-p*.6))}).then(()=>{if(u.side==="foe")g.visible=false});
- if(S.target===u)S.target=alive()[0]||null}
-function hurtHero(h,d,self){if(!h||h.hp<=0)return 0;if(!self){const b=Math.min(S.guard,d);S.guard-=b;d-=b}h.hp=Math.max(0,h.hp-d);popAt(h,d>0?"-"+d:"🛡",d>0?"#ff6b6b":"#3de1ff");if(d>0){flashUnit(h,"#ff0000");shake=Math.max(shake,.2)}
+function die(u){const g=u.g;tween(500,p=>{g.rotation.z=p*1.4*(u.side==="hero"?1:-1);g.position.y=-p*.3;if(u.side==="foe")g.scale.setScalar(g.userData.s*(1-p*.6))}).then(()=>{if(u.side==="foe"&&u.hp<=0)g.visible=false})}
+function hurtHero(h,d,self){if(!h||h.hp<=0)return 0;if(!self){const b=Math.min(S.guard,d);S.guard-=b;d-=b}h.hp=Math.max(0,h.hp-d);popAt(h,d>0?"-"+d:"🛡",d>0?"#ff6b6b":"#3de1ff");if(d>0){flashUnit(h,"#ff0000");if(!FAST)shake=Math.max(shake,.2)}
  if(h.hp<=0){die(h);popAt(h,"DOWN","#ff3d8b")}renderLabel(h);updHud();return d}
 function heal(h,n){if(h.hp<=0)return;const a=Math.min(n,h.max-h.hp);h.hp+=a;popAt(h,"+"+a,"#c6ff3d");burst(h,"#c6ff3d");renderLabel(h)}
 function guard(n){S.guard+=n;updHud();popAt(H("Theo")||heroesUp()[0],"+"+n+"🛡","#3de1ff");hap()}
 function addSt(e,k,n){e.st[k]=(e.st[k]||0)+n;popAt(e,{vuln:"Vulnerable",weak:"Weak",stun:"Frozen"}[k],"#d2ff8a");burst(e,"#c6ff3d");renderLabel(e)}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function draw(n){for(let i=0;i<n;i++){if(!S.pile.length){if(!S.disc.length)break;S.pile=shuffle(S.disc);S.disc=[]}if(S.hand.length>=10)break;S.hand.push(S.pile.pop())}renderHand()}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function draw(n,pl=P){if(!pl)return;for(let i=0;i<n;i++){if(!pl.pile.length){if(!pl.disc.length)break;pl.pile=shuffle(pl.disc);pl.disc=[]}if(pl.hand.length>=10)break;pl.hand.push(pl.pile.pop())}renderHand()}
 
 /* ---------- enemies ---------- */
 const FOES={
@@ -291,19 +334,28 @@ const FOES={
  duke:{n:"The Duke",hp:[125,125],top:2.2,boss:1,moves:[{n:"Ledger Strike",dmg:15},{n:"Collect Debts",dmg:7,hits:2,all:1},{n:"Compound Interest",ico:"📈",fx:"strall"},{n:"Call the Guard",ico:"📯",fx:"summon"}]},
 };
 const ENC={first:["guard","uncle"],easy:[["guard","guard"],["pigeon","pigeon","pigeon"],["uncle"],["shark"],["guard","pigeon"]],hard:[["guard","uncle"],["shark","pigeon"],["guard","guard","pigeon"],["uncle","pigeon","pigeon"]],elite:[["auntie"],["shark","shark"]],boss:["guard","duke","guard"]};
-function pickIntent(e){const d=FOES[e.k];let m;
- if(e.k==="duke"){const seq=[0,1,2,0,3,1];m=d.moves[seq[e.turn%seq.length]];if(m.fx==="summon"&&alive().length>=3)m=d.moves[0]}
- else{let i;do{i=Math.floor(Math.random()*d.moves.length)}while(i===e.last&&Math.random()<.8);e.last=i;m=d.moves[i]}
- if(e.turn===0&&d.elite&&m.fx==="chope")m=d.moves[1];
- e.intent=Object.assign({hits:1},m);if(m.dmg&&!m.all)e.intent.tg=R(heroesUp())}
+// rollMove(e,ahead): ahead=1 rolls the move after the current one (Future Sight)
+function rollMove(e,ahead=0){const d=FOES[e.k],turn=e.turn+ahead;let m;
+ if(e.k==="duke"){const seq=[0,1,2,0,3,1];m=d.moves[seq[turn%seq.length]];if(m.fx==="summon"&&alive().length>=3)m=d.moves[0]}
+ else{let i;do{i=Math.floor(rng()*d.moves.length)}while(i===e.last&&rng()<.8);e.last=i;m=d.moves[i]}
+ if(turn===0&&d.elite&&m.fx==="chope")m=d.moves[1];
+ const it=Object.assign({hits:1},m);if(m.dmg&&!m.all)it.tg=R(heroesUp());return it}
+function pickIntent(e){e.intent=e.next||rollMove(e);e.next=null}
+// Future Sight: lock in and reveal each enemy's following move
+function foreseeAll(){alive().forEach(e=>{if(!e.next)e.next=rollMove(e,1);popAt(e,"🔮 foreseen","#c6ff3d")});screenFlash("#c6ff3d");refresh()}
+// Future Sight peek: the top cards wait in pool.peek until that hero's phone sends the order it picked
+function peekStart(n,pl=P){if(!pl.pile.length&&pl.disc.length){pl.pile=shuffle(pl.disc);pl.disc=[]}
+ pl.peek=pl.pile.splice(-Math.min(n,pl.pile.length)).reverse();if(!pl.peek.length){pl.peek=null;draw(1,pl)}}
+function peekFinish(pl,ids){const top=pl.peek;if(!top)return;pl.peek=null;let ord=(ids||[]).map(id=>top.find(c=>c.id===id)).filter(Boolean);
+ if(ord.length!==top.length||new Set(ord).size!==top.length)ord=top;pl.pile.push(...ord.slice().reverse());draw(1,pl);updHud()}
 async function foeAct(e){const m=e.intent;e.turn++;if(e.st.stun){e.st.stun--;popAt(e,"frozen","#b49bff");await sleep(450);return}
  const mul=e.st.weak?.75:1;
  if(m.dmg){for(let i=0;i<m.hits;i++){const tgts=m.all?heroesUp():[S.taunt&&H("Theo").hp>0?H("Theo"):(m.tg&&m.tg.hp>0?m.tg:R(heroesUp()))];if(!tgts[0])break;
-   lunge(e,tgts[0],1.4);await sleep(150);for(const t of tgts)hurtHero(t,Math.floor((m.dmg+e.str)*mul));hap("heavy");await sleep(260);if(!heroesUp().length)return}}
- if(m.block){e.block+=m.block;popAt(e,"+"+m.block+"🛡","#3de1ff")}
- if(m.fx==="healall"){alive().forEach(o=>{const a=Math.min(6,o.max-o.hp);o.hp+=a;o.block+=4;popAt(o,"+"+a,"#c6ff3d");renderLabel(o)})}
+   lunge(e,tgts[0],1.4);await sleep(150);for(const t of tgts)hurtHero(t,Math.floor((m.dmg+e.str)*mul*DMGX()));hap("heavy");await sleep(260);if(!heroesUp().length)return}}
+ if(m.block){e.block+=Math.round(m.block*HPX());popAt(e,"+"+Math.round(m.block*HPX())+"🛡","#3de1ff")}
+ if(m.fx==="healall"){alive().forEach(o=>{const a=Math.min(6*HPX(),o.max-o.hp);o.hp+=a;o.block+=4*HPX();popAt(o,"+"+a,"#c6ff3d");renderLabel(o)})}
  if(m.fx==="weak"){S.pweak=Math.max(S.pweak,1);popAt(m.tg||heroesUp()[0],"Weak","#d2ff8a")}
- if(m.fx==="chope"){S.pweak=Math.max(S.pweak,2);e.block+=10;screenFlash("#ff6fa8");popAt(e,"+10🛡","#3de1ff")}
+ if(m.fx==="chope"){S.pweak=Math.max(S.pweak,2);e.block+=10*HPX();screenFlash("#ff6fa8");popAt(e,"+"+10*HPX()+"🛡","#3de1ff")}
  if(m.fx==="str2"){e.str+=2;popAt(e,"Str +2","#ffc43d")}
  if(m.fx==="strall"){alive().forEach(o=>{o.str+=3;popAt(o,"Str +3","#ffc43d")});screenFlash("#7b2cff")}
  if(m.fx==="debt"&&RUN){RUN.debt+=250;popAt(e,"+250 debt","#ffc43d");updHud()}
@@ -313,130 +365,276 @@ async function foeAct(e){const m=e.intent;e.turn++;if(e.st.stun){e.st.stun--;pop
 /* ---------- units ---------- */
 function mkLabel(u){const el=document.createElement("div");$("labels").appendChild(el);u.el=el;
  if(u.side==="foe"){el.style.pointerEvents="auto";el.onclick=()=>setTarget(u)}}
-function spawnFoe(k,x,z){const d=FOES[k],g=buildFoe(k);g.position.set(x,0,z);g.lookAt(0,0,3);scene.add(g);const hp=rint(...d.hp);
+function spawnFoe(k,x,z){const d=FOES[k],g=buildFoe(k);g.position.set(x,0,z);g.lookAt(0,0,3);scene.add(g);const hp=Math.round(rint(...d.hp)*HPX());
  const u={side:"foe",k,name:d.n,hp,max:hp,block:0,str:0,st:{},g,home:new THREE.Vector3(x,0,z),top:d.top,ph:Math.random()*6,turn:0};S.units.push(u);mkLabel(u);
  g.scale.setScalar(.01);tween(400,p=>g.scale.setScalar(g.userData.s*(.01+p*.99)));return u}
 function clearUnits(){if(S&&S.units)for(const u of S.units){scene.remove(u.g);u.el&&u.el.remove()}}
-function setTarget(u){if(!S||S.phase!=="player"||u.hp<=0)return;S.target=u;hap();refresh();if(S.sel!=null&&C[S.hand[S.sel]].tgt)playCard(S.sel)}
+function setTarget(u){if(!S||S.phase!=="player"||u.hp<=0)return;UI.target=u;hap();refresh()}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
-canvas.addEventListener("pointerdown",ev=>{if(!S||S.phase!=="player")return;mv.set(ev.clientX/W*2-1,-(ev.clientY/Hh)*2+1);ray.setFromCamera(mv,camera);
+canvas.addEventListener("pointerdown",ev=>{if(!S||S.phase!=="player"||!S.units)return;mv.set(ev.clientX/W*2-1,-(ev.clientY/Hh)*2+1);ray.setFromCamera(mv,camera);
  for(const u of alive()){if(ray.intersectObject(u.g,true).length){setTarget(u);return}}});
 
-function startCombat(kind){clearUnits();const heroes=RUN.heroes;
- S={phase:"start",units:[],pile:shuffle(RUN.deck.slice()),hand:[],disc:[],exh:[],energy:3,guard:0,fury:0,pweak:0,taunt:false,target:null,sel:null,last:null,kind,snap:null,turnN:0};
- const hx=[-2.1,-.7,.7,2.1];heroes.forEach((h,i)=>{const g=buildHero(h.n);g.position.set(hx[i],0,2);g.lookAt(0,0,-3);scene.add(g);
-  const u={side:"hero",name:h.n,hp:h.hp,max:h.max,g,home:new THREE.Vector3(hx[i],0,2),top:2.1,ph:i,st:{}};S.units.push(u);mkLabel(u);if(u.hp<=0){u.hp=1}});
+function startCombat(kind){clearUnits();UI.target=null;UI.pending.clear();UI.endPending=false;let uid=0;
+ S={phase:"start",units:[],pools:{},guard:0,fury:0,pweak:0,taunt:false,kind,snap:null,turnN:0};
+ for(const id of poolIds())S.pools[id]={id,peek:null,pile:shuffle(RUN.decks[id].map(k=>({id:++uid,k}))),hand:[],disc:[],exh:[],energy:3,last:null,ready:false};
+ const hx=[-2.1,-.7,.7,2.1];RUN.heroes.forEach((h,i)=>{const g=buildHero(h.n);g.position.set(hx[i],0,2);g.lookAt(0,0,-3);scene.add(g);
+  const u={side:"hero",name:h.n,hp:Math.max(1,h.hp),max:h.max,g,home:new THREE.Vector3(hx[i],0,2),top:2.1,ph:i,st:{}};S.units.push(u);mkLabel(u)});
  const list=kind==="boss"?ENC.boss:kind==="elite"?R(ENC.elite):kind==="first"?ENC.first:(RUN.row>=3?R(ENC.hard):R(ENC.easy));
  const xs=list.length===1?[0]:list.length===2?[-1.3,1.3]:[-2.2,0,2.2];list.forEach((k,i)=>spawnFoe(k,xs[i],k==="duke"?-2:-1.5));
- S.target=alive()[0];$("hud").hidden=false;
+ RUN.stage="combat";
  const title=kind==="first"?(CAMP.scene.t||"Break-in!"):kind==="boss"?"The Duke's Tower":kind==="elite"?"Elite fight":"Back alley brawl";
- $("where").textContent=title;showTip(kind==="first"?"Tap an enemy to target it, tap a card to play it":kind==="boss"?"The Duke wants his 10,000 back":"Fight!");
+ $("where").textContent=title;showTip(kind==="first"?(MP()?"Your hero's cards are yours. Tap an enemy, then a card":"Tap an enemy to target it, tap a card to play it"):kind==="boss"?"The Duke wants his 10,000 back":"Fight!");
  playerTurn()}
-function showTip(t){const d=document.createElement("div");d.className="tip";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-async function playerTurn(){S.phase="player";S.turnN++;S.guard=relic.armour&&H("Theo").hp>0?3:0;S.taunt=false;S.energy=3;
- alive().forEach(e=>{e.block=0;pickIntent(e)});draw(5);refresh()}
-async function endTurn(){if(S.phase!=="player")return;S.phase="enemy";S.sel=null;hap("medium");
- S.disc.push(...S.hand);S.hand=[];renderHand();
+function showTip(t){if(FAST)return;const d=document.createElement("div");d.className="tip";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function playerTurn(){S.phase="player";S.turnN++;S.guard=relic.armour&&H("Theo").hp>0?3:0;S.taunt=false;
+ alive().forEach(e=>{e.block=0;pickIntent(e)});
+ for(const id of poolIds()){const p=S.pools[id];p.energy=3;p.ready=!poolUp(id);draw(5,p)}
+ UI.endPending=false;refresh();renderHand()}
+async function enemyPhase(){Object.values(S.pools).forEach(p=>peekFinish(p,null));S.phase="enemy";hap("medium");
+ for(const p of Object.values(S.pools)){p.disc.push(...p.hand);p.hand=[]}renderHand();
  S.snap=S.units.filter(u=>u.side==="hero").map(u=>({u,hp:u.hp}));
  if(S.pweak)S.pweak--;refresh();await sleep(300);
  for(const e of alive()){await foeAct(e);if(!heroesUp().length)break}
  alive().forEach(e=>{if(e.st.vuln)e.st.vuln--;if(e.st.weak)e.st.weak--});
  if(!heroesUp().length)return lose();
  if(!alive().length)return win();playerTurn()}
-$("end").onclick=endTurn;
-$("rewind").onclick=async()=>{if(!S||S.phase!=="player"||!S.snap||!RUN.rewind||!H("Barn")||H("Barn").hp<=0)return;RUN.rewind=false;
- screenFlash("#8b5cff");hap("heavy");const halo=H("Barn").g.userData.fx.halo;tween(900,p=>halo.rotation.z=p*Math.PI*6);
- for(const s of S.snap){const u=s.u;if(s.hp>u.hp){if(u.hp<=0){u.g.rotation.z=0;u.g.position.y=0}u.hp=s.hp;popAt(u,"⟲ "+s.hp,"#b49bff")}}
- showTip("Barn rewinds 10 seconds. That never happened.");refresh()};
+function maybeEnemy(){if(S&&S.phase==="player"&&poolIds().every(id=>S.pools[id].ready||!poolUp(id)))return enemyPhase()}
+
+/* ---------- actions: the only things phones send each other ---------- */
+const A={
+ seat(a){if(!MP()||!ORDER.includes(a.hero))return;if(a.pid)RUN.seats[a.hero]=a.pid;else delete RUN.seats[a.hero]},
+ start(a){if(!MP()||RUN.stage!=="lobby")return;for(const n of ORDER)if(!RUN.seats[n])RUN.seats[n]=a.by;newRun(a.camp)},
+ solo(a){if(MP()||RUN.stage!=="title")return;newRun(a.camp)},
+ again(a){if(RUN.stage!=="won"&&RUN.stage!=="lost")return;newRun(a.camp)},
+ node(a){if(RUN.stage!=="map"||!canNode(a.r,a.c))return;RUN.row=a.r;RUN.col=a.c;RUN.path.push([a.r,a.c]);RUN.lastBy=a.by;enter(RUN.map[a.r][a.c])},
+ rest(a){if(RUN.stage!=="rest")return;const kopi=a.o==="kopi"&&relic.rewind;if(kopi)RUN.rewind=true;const f=kopi?.15:.4;
+  RUN.heroes.forEach(h=>{h.hp=Math.min(h.max,Math.max(h.hp,0)+Math.ceil(h.max*f))});RUN.stage="map"},
+ pick(a){if(RUN.stage!=="reward"||!RUN.offers[a.pool]||RUN.picked[a.pool])return;if(a.k&&RUN.offers[a.pool].includes(a.k))RUN.decks[a.pool].push(a.k);
+  RUN.picked[a.pool]=true;if(poolIds().every(id=>RUN.picked[id]))RUN.stage="map"},
+ async play(a){if(RUN.stage!=="combat"||!S||S.phase!=="player")return;const p=S.pools[a.pool];if(!p||p.ready)return;
+  if(p.peek)return;const i=p.hand.findIndex(x=>x.id===a.id);if(i<0)return;const cd=p.hand[i],c=C[cd.k];if(!playable(cd.k,p))return;
+  let t=null;if(c.tgt){const u=S.units[a.tgt];t=u&&u.side==="foe"&&u.hp>0?u:alive()[0];if(!t)return}
+  P=p;p.energy-=c.c;p.hand.splice(i,1);(c.x?p.exh:p.disc).push(cd);if(cd.k!=="echo")p.last=cd.k;
+  renderHand();hap();await c.p(S,t);P=null;refresh();renderHand();
+  if(!alive().length){S.phase="won";await sleep(700);return win()}
+  if(!heroesUp().length){S.phase="lost";await sleep(500);return lose()}
+  return maybeEnemy()},
+ async end(a){if(RUN.stage!=="combat"||!S||S.phase!=="player")return;const p=S.pools[a.pool];if(!p||p.ready)return;peekFinish(p,null);p.ready=true;refresh();renderHand();return maybeEnemy()},
+ order(a){if(RUN.stage!=="combat"||!S||S.phase!=="player")return;const p=S.pools[a.pool];if(!p||!p.peek)return;peekFinish(p,a.ids)},
+ rewind(a){if(RUN.stage!=="combat"||!S||S.phase!=="player"||!S.snap||!RUN.rewind||!H("Barn")||H("Barn").hp<=0)return;RUN.rewind=false;
+  screenFlash("#8b5cff");hap("heavy");const halo=H("Barn").g.userData.fx.halo;tween(900,p=>halo.rotation.z=p*Math.PI*6);
+  for(const s of S.snap){const u=s.u;if(s.hp>u.hp){if(u.hp<=0){u.g.rotation.z=0;u.g.position.y=0}u.hp=s.hp;popAt(u,"⟲ "+s.hp,"#b49bff")}}
+  showTip("Barn rewinds 10 seconds. That never happened.");refresh()},
+};
+async function pump(){if(NET.busy)return;NET.busy=true;let any=false;
+ try{while(NET.log[NET.applied]){FAST=backlog()>3;const a=NET.log[NET.applied++];any=true;
+   try{const f=A[a.t];if(f)await f(a)}catch(e){console.error("action failed",a,e)}
+   if(a.by===ME){if(a.t==="play")UI.pending.delete(a.id)}
+   if(!FAST)renderStage()}}
+ finally{FAST=false;NET.busy=false}
+ if(any){UI.key="";renderStage();refresh();renderHand()}}
+function got(seq,a){if(seq>0&&!NET.log[seq-1]){NET.log[seq-1]=a;pump()}}
+const contig=()=>{let i=0;while(NET.log[i])i++;return i};
+function send(a){a.by=ME;if(NET.send)NET.send(a)}
+const campSnap=()=>({party:ORDER.map(n=>{const p=(CAMP.party||[]).find(x=>x.n===n)||{};return{n,hp:p.hp!=null?+p.hp:null,max:p.hpmax?+p.hpmax:null}}),relic:Object.assign({},CAMP_RELIC),debt:(CAMP.debt&&+CAMP.debt.gold)||10000});
 
 /* ---------- hand ---------- */
-function cardHTML(k,cls=""){const c=C[k],col=HEROES[c.o].col;return`<div class="card ${cls}" style="--cc:${col}"><div class="cost">${c.c}</div><div class="own">${E(c.o)}</div><div class="cn">${E(c.n)}</div><div class="art">${c.a}</div><div class="tx">${E(c.d(S))}</div><div class="ty">${c.t==="atk"?"Attack":"Skill"}${c.x?" · Exhaust":""}</div></div>`}
-function playable(k){const c=C[k],h=H(c.o);return S.phase==="player"&&c.c<=S.energy&&h&&h.hp>0&&!(c.tgt&&!alive().length)}
-function renderHand(){const el=$("hand");if(!S){el.innerHTML="";return}const n=S.hand.length,mid=(n-1)/2,sp=Math.min(70,(W-128)/Math.max(1,n-1));
- el.innerHTML=S.hand.map((k,i)=>cardHTML(k,(playable(k)?"":"no")+(S.sel===i?" sel":""))).join("");
+function cardHTML(k,cls="",pl){const c=C[k],col=HEROES[c.o].col;return`<div class="card ${cls}" style="--cc:${col}"><div class="cost">${c.c}</div><div class="own">${E(c.o)}</div><div class="cn">${E(c.n)}</div><div class="art">${c.a}</div><div class="tx">${E(c.d(S,pl))}</div><div class="ty">${c.t==="atk"?"Attack":"Skill"}${c.x?" · Exhaust":""}</div></div>`}
+function playable(k,p){const c=C[k],h=H(c.o);return !!(S&&p&&S.phase==="player"&&!p.ready&&!p.peek&&c.c<=p.energy&&h&&h.hp>0&&!(c.tgt&&!alive().length))}
+function renderHand(){if(FAST)return;const el=$("hand");const p=curPool();if(!S||!S.pools||!p){el.innerHTML="";updHud();return}
+ const n=p.hand.length,mid=(n-1)/2,sp=Math.min(70,(W-128)/Math.max(1,n-1));
+ el.innerHTML=p.hand.map(cd=>cardHTML(cd.k,(playable(cd.k,p)?"":"no")+(UI.pending.has(cd.id)?" sel":""),p)).join("");
  [...el.children].forEach((d,i)=>{const o=i-mid;d.style.transform=`translateX(${o*sp}px) translateY(${Math.abs(o)*Math.abs(o)*3}px) rotate(${o*4}deg)`;d.style.zIndex=i;
-  d.onclick=()=>{if(S.phase!=="player")return;const k=S.hand[i];if(!playable(k)){const h=H(C[k].o);showTip(h&&h.hp<=0?`${C[k].o} is down`:"Not enough energy");hap("rigid");return}
-   if(S.sel===i||!C[k].tgt||alive().length===1||S.target){playCard(i)}else{S.sel=i;renderHand()}}});
+  d.onclick=()=>tryPlay(p.hand[i])});
  updHud()}
-async function playCard(i){const k=S.hand[i],c=C[k];if(!playable(k))return;let t=null;if(c.tgt){t=S.target&&S.target.hp>0?S.target:alive()[0];if(!t)return}
- S.energy-=c.c;S.hand.splice(i,1);S.sel=null;(c.x?S.exh:S.disc).push(k);
- const prev=S.last;if(k!=="echo")S.last=k;else S.last=prev;
- renderHand();hap();await c.p(S,t);refresh();renderHand();
- if(!alive().length){S.phase="won";await sleep(700);win()}else if(!heroesUp().length){S.phase="lost";await sleep(500);lose()}}
-function updHud(){if(!S||!RUN)return;$("energy").textContent=S.energy;$("draw").textContent="Draw "+S.pile.length;$("disc").textContent="Discard "+S.disc.length;
+function tryPlay(cd){const p=curPool();if(!cd||!p||UI.pending.has(cd.id)||S.phase!=="player")return;const c=C[cd.k];
+ if(!playable(cd.k,p)){const h=H(c.o);showTip(p.ready?"You ended your turn":h&&h.hp<=0?`${c.o} is down`:"Not enough energy");hap("rigid");return}
+ const t=c.tgt?curTarget():null;UI.pending.add(cd.id);renderHand();hap();send({t:"play",pool:p.id,id:cd.id,tgt:t?S.units.indexOf(t):-1})}
+$("end").onclick=()=>{if(!S||S.phase!=="player")return;const mine=myPools().filter(id=>!S.pools[id].ready);if(!mine.length)return;UI.endPending=true;hap("medium");mine.forEach(id=>send({t:"end",pool:id}));updHud()};
+$("rewind").onclick=()=>{if(!S||S.phase!=="player"||!RUN.rewind)return;send({t:"rewind"})};
+$("seatsBtn").onclick=()=>{UI.seats=true;UI.key="";renderStage()};
+function updHud(){if(FAST||!S||!RUN||!S.pools)return;const p=curPool();
+ $("energy").textContent=p?p.energy:"–";$("draw").textContent="Draw "+(p?p.pile.length:0);$("disc").textContent="Discard "+(p?p.disc.length:0);
  const g=$("guard");g.style.display=S.guard>0?"inline-flex":"none";g.textContent="🛡 "+S.guard+(S.fury?"  🔥"+S.fury:"")+(S.pweak?"  ☁weak":"");
  if(S.fury&&!S.guard){g.style.display="inline-flex";g.textContent="🔥 Fury "+S.fury+(S.pweak?"  ☁weak":"")}
- $("end").disabled=S.phase!=="player";$("debt").textContent=num(RUN.debt);
- $("floor").textContent=RUN.row>=7?"Boss":"Floor "+(RUN.row+1);
- const rw=$("rewind");rw.style.display=relic.rewind?"":"none";rw.disabled=!(RUN.rewind&&S.snap&&S.phase==="player"&&H("Barn")&&H("Barn").hp>0)}
+ const mine=myPools(),open=mine.filter(id=>!S.pools[id].ready&&poolUp(id));
+ const e=$("end");e.disabled=S.phase!=="player"||!open.length||UI.endPending;e.style.display=mine.length?"":"none";
+ e.textContent=S.phase!=="player"?"Enemy turn":open.length?(open.length>1&&MP()?"End turns":"End turn"):"Waiting…";
+ $("debt").textContent=num(RUN.debt);$("floor").textContent=RUN.row>=7?"Boss":"Floor "+(RUN.row+1);
+ const rw=$("rewind");rw.style.display=relic.rewind?"":"none";rw.disabled=!(RUN.rewind&&S.snap&&S.phase==="player"&&H("Barn")&&H("Barn").hp>0&&(!MP()||RUN.seats.Barn===ME));
+ $("seatsBtn").style.display=MP()?"":"none";
+ // party strip (co-op): who still has to play
+ const pt=$("party"),wt=$("wait");
+ if(!MP()){pt.innerHTML="";wt.textContent="";return}
+ pt.innerHTML=poolIds().map(id=>{const q=S.pools[id],up=poolUp(id),me=RUN.seats[id]===ME;return`<div class="pc${me?" me":""}${id===UI.pool?" on":""}${q.ready&&up?" rdy":""}${up?"":" dn"}" data-p="${id}"><i style="background:${HEROES[id].col}">${HEROES[id].ico}</i>${id}${me?"":" "}${up?(q.ready?" ✓":` ⚡${q.energy}`):" ✕"}</div>`}).join("");
+ pt.querySelectorAll("[data-p]").forEach(d=>d.onclick=()=>{if(myPools().includes(d.dataset.p)){UI.pool=d.dataset.p;renderHand()}});
+ const waitOn=poolIds().filter(id=>!S.pools[id].ready&&poolUp(id)&&RUN.seats[id]!==ME);
+ wt.textContent=S.phase!=="player"?"":!mine.length?"Spectating. Tap 👥 to take a hero":!open.length&&waitOn.length?`Waiting for ${waitOn.join(", ")}`:""}
 
 /* ---------- run / map ---------- */
-const SAVE="sng_debt_run_v1";const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(RUN))}catch(e){}};
-function newRun(){const party=ORDER.map(n=>{const p=(CAMP.party||[]).find(x=>x.n===n)||{};const max=p.hpmax||HEROES[n].hp;return{n,hp:p.hp!=null?Math.min(p.hp,max):max,max}});
- const deck=["chop","chop","bloodup","brace","brace","taunt",relic.bob?"bob":"brace","foretell","hex",relic.prata?"prata":"glimpse","bolt","bolt","quick"];
- const map=[];for(let r=0;r<7;r++){const row=[];for(let c=0;c<3;c++){let t="fight";if(r>=1){const x=Math.random();t=x<.16?"rest":x<.3?"loot":x<.42&&r>=2?"elite":"fight"}if(r===0)t=c===1?"first":"fight";if(r===4)t="rest";if(r===3&&c===1)t="elite";row.push(t)}map.push(row)}
- map.push(["boss"]);RUN={heroes:party,deck,debt:(CAMP.debt&&CAMP.debt.gold)||10000,map,row:-1,col:null,rewind:relic.rewind,path:[],wins:0};save();showMap()}
-const ICON={fight:"⚔️",first:"🚪",elite:"💀",rest:"🍜",loot:"🧧",boss:"👑"},NAME={fight:"Fight",first:CAMP.scene.t,elite:"Elite",rest:"Hawker centre",loot:"Ang bao",boss:"The Duke"};
+const MP_DECKS=()=>({Eli:["chop","chop","chop","bloodup","bloodup","ask"],Theo:["brace","brace","brace","taunt",relic.bob?"bob":"brace","bash"],
+ Zac:["sight","hex","glimpse",relic.prata?"prata":"glimpse","spike","spike"],Barn:["bolt","bolt","bolt","quick","twofour","stop"]});
+function newRun(camp){camp=camp||{};Object.assign(relic,{axe:false,armour:false,prata:false,bob:false,rewind:false},camp.relic||{});
+ const party=ORDER.map(n=>{const p=(camp.party||[]).find(x=>x.n===n)||{};const max=p.max||HEROES[n].hp;return{n,hp:p.hp!=null?Math.min(p.hp,max):max,max}});
+ const decks=MP()?MP_DECKS():{party:["chop","chop","bloodup","brace","brace","taunt",relic.bob?"bob":"brace","sight","hex",relic.prata?"prata":"glimpse","bolt","bolt","quick"]};
+ const map=[];for(let r=0;r<7;r++){const row=[];for(let c=0;c<3;c++){let t="fight";if(r>=1){const x=rng();t=x<.16?"rest":x<.3?"loot":x<.42&&r>=2?"elite":"fight"}if(r===0)t=c===1?"first":"fight";if(r===4)t="rest";if(r===3&&c===1)t="elite";row.push(t)}map.push(row)}
+ map.push(["boss"]);clearUnits();S=null;
+ Object.assign(RUN,{heroes:party,decks,debt:camp.debt||10000,map,row:-1,col:null,rewind:relic.rewind,path:[],wins:0,stage:"map",offers:{},picked:{},msg:null,lastBy:null})}
+const ICON={fight:"⚔️",first:"🚪",elite:"💀",rest:"🍜",loot:"🧧",boss:"👑"};
 function ov(html){$("ovs").innerHTML=`<div class="ov">${html}</div>`;return $("ovs").firstChild}
 const closeOv=()=>{$("ovs").innerHTML=""};
-function showMap(){clearUnits();S=null;$("hud").hidden=true;renderHand();
- const rows=RUN.map.length,Wd=320,rh=74,Hd=rows*rh+20,X=(r,c)=>RUN.map[r].length===1?Wd/2:50+c*110,Y=r=>Hd-30-r*rh;
- const can=(r,c)=>r===RUN.row+1&&(RUN.row<0||RUN.map[r].length===1||Math.abs(c-RUN.col)<=1);
- let lines="",nodes="";RUN.map.forEach((row,r)=>row.forEach((t,c)=>{if(r<rows-1)RUN.map[r+1].forEach((_,c2)=>{if(RUN.map[r+1].length===1||Math.abs(c2-c)<=1){const on=RUN.path.some(p=>p[0]===r&&p[1]===c)&&RUN.path.some(p=>p[0]===r+1&&p[1]===c2);lines+=`<line x1="${X(r,c)}" y1="${Y(r)}" x2="${X(r+1,c2)}" y2="${Y(r+1)}" stroke="${on?"#c6ff3d":"rgba(255,255,255,.14)"}" stroke-width="${on?3:2}" stroke-dasharray="${on?"":"4 6"}"/>`}});
-  const done=RUN.path.some(p=>p[0]===r&&p[1]===c),here=r===RUN.row&&c===RUN.col,big=t==="boss";
-  nodes+=`<g class="node${can(r,c)?" can":""}${done?" done":""}${here?" here":""}" data-r="${r}" data-c="${c}"><circle cx="${X(r,c)}" cy="${Y(r)}" r="${big?30:22}"/><text x="${X(r,c)}" y="${Y(r)+(big?9:7)}" text-anchor="middle" font-size="${big?26:19}">${ICON[t]}</text></g>`}));
- const o=ov(`<div class="eyebrow">${E(CAMP.title||"Sngapura")} · debt run</div><h2 style="margin-top:6px">Pick a path</h2>
-  <div class="small">Owed to the Duke: <span class="debt">${num(RUN.debt)}</span> gold</div>
-  <div class="row" style="margin:10px 0 4px">${RUN.heroes.map(h=>`<div class="hero-chip" style="width:70px;padding:6px 2px"><div class="av" style="background:${HEROES[h.n].col};width:26px;height:26px">${HEROES[h.n].ico}</div><b style="font-size:12px">${E(h.n)}</b><small>${h.hp}/${h.max}</small></div>`).join("")}</div>
-  <div id="map"><svg viewBox="0 0 ${Wd} ${Hd}">${lines}${nodes}</svg></div>
-  <div class="small" style="margin-top:6px">⚔️ fight · 💀 elite · 🍜 heal · 🧧 loot · 👑 boss · deck ${RUN.deck.length} cards</div>
-  <button class="btn ghost" style="margin-top:10px" id="quit">‹ Back to hub</button>`);
- o.querySelector("#quit").onclick=goHub;
- o.querySelectorAll(".node.can").forEach(n=>n.onclick=()=>{const r=+n.dataset.r,c=+n.dataset.c;RUN.row=r;RUN.col=c;RUN.path.push([r,c]);save();hap("medium");enter(RUN.map[r][c])});
- setTimeout(()=>{const m=o.querySelector(".node.can");m&&m.scrollIntoView({block:"center"})},50)}
-function enter(t){closeOv();if(t==="rest")return rest();if(t==="loot")return loot();startCombat(t)}
-function rest(){const o=ov(`<div class="eyebrow">Hawker centre</div><h2>🍜 Makan break</h2><p>Grab a table (no chope-ing). Choose one.</p>
- <div class="choice"><button class="btn" id="eat">Makan: heal everyone 40%</button>${relic.rewind?`<button class="btn ghost" id="kopi">Kopi-O: recharge Barn's rewind, heal 15%</button>`:""}</div>`);
- const fin=(f,msg)=>{RUN.heroes.forEach(h=>{h.hp=Math.min(h.max,Math.max(h.hp,0)+Math.ceil(h.max*f))});save();hap("medium");showMap()};
- o.querySelector("#eat").onclick=()=>fin(.4);const k=o.querySelector("#kopi");if(k)k.onclick=()=>{RUN.rewind=true;fin(.15)}}
-function loot(){const g=rint(300,600);RUN.debt=Math.max(0,RUN.debt-g);save();rewardCards(`<div class="eyebrow">Ang bao</div><h2>🧧 +${g} gold</h2><p>Straight to the Duke. Debt left <span class="debt">${num(RUN.debt)}</span>. Take a card too.</p>`)}
-function rewardCards(head){const pool=shuffle(REWARDS.filter(k=>RUN.heroes.find(h=>h.n===C[k].o))).slice(0,3);
- const o=ov(`${head}<div class="choice">${pool.map(k=>`<div data-k="${k}">${cardHTML(k)}</div>`).join("")}</div><button class="btn ghost" id="skip">Skip</button>`);
- o.querySelectorAll("[data-k]").forEach(d=>d.onclick=()=>{RUN.deck.push(d.dataset.k);save();hap("medium");showMap()});o.querySelector("#skip").onclick=showMap}
+const canNode=(r,c)=>r===RUN.row+1&&!!RUN.map[r]&&c>=0&&c<RUN.map[r].length&&(RUN.row<0||RUN.map[r].length===1||Math.abs(c-RUN.col)<=1);
+function enter(t){if(t==="rest"){RUN.stage="rest";return}if(t==="loot")return loot();startCombat(t)}
+function loot(){const g=rint(300,600);RUN.debt=Math.max(0,RUN.debt-g);offerCards({eb:"Ang bao",h:`🧧 +${g} gold`,p:`Straight to the Duke. Debt left ${num(RUN.debt)}. Take a card too.`})}
+function offerCards(msg){RUN.msg=msg;RUN.offers={};RUN.picked={};for(const id of poolIds()){const hs=poolHeroes(id);RUN.offers[id]=shuffle(REWARDS.filter(k=>hs.includes(C[k].o))).slice(0,3)}RUN.stage="reward"}
 async function win(){if(S.phase==="done")return;S.phase="done";RUN.wins++;
  RUN.heroes=S.units.filter(u=>u.side==="hero").map(u=>({n:u.name,hp:Math.max(1,u.hp),max:u.max}));
- if(S.kind==="boss"){RUN.debt=0;localStorage.removeItem(SAVE);const best=+localStorage.getItem("sng_best_wins")||0;localStorage.setItem("sng_wins_total",(+localStorage.getItem("sng_wins_total")||0)+1);
-  screenFlash("#ffc43d");hap("heavy");await sleep(600);
-  const o=ov(`<div class="eyebrow">Victory</div><h1>Debt<br>cleared</h1><p>The Duke is down and his ledger is ash. The 10,000 gold is forgiven, at least in this timeline.</p><div class="row"><button class="btn" id="again">Play again</button><button class="btn ghost" id="hub">Hub</button></div>`);
-  o.querySelector("#again").onclick=newRun;o.querySelector("#hub").onclick=goHub;return}
- const g=S.kind==="elite"?rint(900,1200):S.kind==="first"?500:rint(350,550);RUN.debt=Math.max(0,RUN.debt-g);save();await sleep(400);
- rewardCards(`<div class="eyebrow">Victory</div><h2>+${g} gold</h2><p>Paid to the Duke. Debt left <span class="debt">${num(RUN.debt)}</span>. Downed heroes get back up with 1 HP.</p><div class="small">Add a card to your deck:</div>`)}
-async function lose(){S.phase="done";localStorage.removeItem(SAVE);await sleep(700);screenFlash("#ff0033");
- const o=ov(`<div class="eyebrow" style="color:var(--pink)">Party wiped</div><h1>The Duke<br>collects</h1><p>You made it to ${RUN.row>=7?"the boss":"floor "+(RUN.row+1)} with <span class="debt">${num(RUN.debt)}</span> gold still owed.</p><div class="row"><button class="btn" id="again">Try again</button><button class="btn ghost" id="hub">Hub</button></div>`);
- o.querySelector("#again").onclick=newRun;o.querySelector("#hub").onclick=goHub}
+ if(S.kind==="boss"){RUN.debt=0;RUN.stage="won";screenFlash("#ffc43d");hap("heavy");return}
+ const g=S.kind==="elite"?rint(900,1200):S.kind==="first"?500:rint(350,550);RUN.debt=Math.max(0,RUN.debt-g);await sleep(400);
+ offerCards({eb:"Victory",h:`+${g} gold`,p:`Paid to the Duke. Debt left ${num(RUN.debt)}. Downed heroes get back up with 1 HP.`})}
+async function lose(){S.phase="done";RUN.stage="lost";screenFlash("#ff0033")}
+
+/* ---------- screens (drawn from the shared state; every tap becomes an action) ---------- */
+function stageKey(){if(!RUN)return"none";const b=[RUN.stage,UI.seats,NET.code];
+ if(RUN.stage==="lobby"||UI.seats)b.push(JSON.stringify(RUN.seats),NET.online.join());
+ if(RUN.stage==="map")b.push(RUN.row,RUN.col);if(RUN.stage==="combat"&&S&&S.pools)b.push(myPools().map(id=>S.pools[id]&&S.pools[id].peek?id+S.pools[id].peek.map(c=>c.id).join("."):"").join());if(RUN.stage==="reward")b.push(JSON.stringify(RUN.picked),RUN.wins,RUN.path.length);return b.join("|")}
+function renderStage(){if(!RUN||RUN.stage==="title")return;const k=stageKey();
+ $("hud").hidden=RUN.stage!=="combat";if(k===UI.key)return;UI.key=k;
+ if(UI.seats)return seatsOv(false);
+ if(RUN.stage==="lobby")return seatsOv(true);
+ if(RUN.stage==="combat"){const pk=S&&S.pools&&myPools().find(id=>S.pools[id].peek);if(pk)return peekOv(S.pools[pk]);closeOv();renderHand();return}
+ if(RUN.stage==="map")return showMap();if(RUN.stage==="rest")return restOv();if(RUN.stage==="reward")return rewardOv();
+ if(RUN.stage==="won"||RUN.stage==="lost")return endOv()}
+const tagLine=()=>MP()?`<div class="small" style="margin-top:4px"><span class="dot live"></span>Party ${E(NET.code)} · ${ORDER.map(n=>RUN.seats[n]===ME?`<b style="color:${HEROES[n].col}">${n}</b>`:n).join(" · ")}</div>`:"";
+function seatsOv(lobby){const on=new Set(NET.online);
+ const seat=n=>{const pid=RUN.seats[n],mine=pid===ME,cls=pid?(mine?"mine":"taken"):"";
+  const who=!pid?(lobby?"Free · tap to play":"Free (host plays)"):mine?"You":`Taken${on.has(pid)?" · online":" · offline"}`;
+  return`<button class="seat ${cls}" data-h="${n}"><div class="av" style="background:${HEROES[n].col}">${HEROES[n].ico}</div><b>${n}</b><small>${E(HEROES[n].cls)} · ${HEROES[n].hp} HP</small><div class="who">${pid&&!mine?`<span class="dot${on.has(pid)?" live":""}"></span>`:""}${who}</div></button>`};
+ const o=ov(`<div class="eyebrow">Live co-op · party</div><div class="code" style="margin:6px 0 2px">${E(NET.code)}</div>
+  <h2>${lobby?"Pick your hero":"Who plays who"}</h2><p class="small">${lobby?"Each brother takes a hero on his own phone. Heroes nobody picks are played by whoever taps Start.":"Tap a hero to take him over (if a brother dropped out). Tap yours to give him up."}</p>
+  <div class="row">${ORDER.map(seat).join("")}</div>
+  <div class="small"><span class="dot live"></span>${on.size||1} phone${(on.size||1)>1?"s":""} here</div>
+  <div class="row" style="flex-direction:column;align-items:center;gap:8px">${lobby?`<button class="btn" id="go" style="width:240px">Start run</button><button class="btn ghost" id="inv" style="width:240px">Invite the boys</button>`:`<button class="btn" id="done" style="width:240px">Done</button>`}
+  <button class="btn ghost" id="leave" style="width:240px">‹ Back to hub</button></div>`);
+ o.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const n=b.dataset.h,pid=RUN.seats[n];hap();
+  if(pid===ME)return send({t:"seat",hero:n,pid:null});
+  if(pid&&on.has(pid)&&!confirm(`${n} is being played on another phone. Take him over?`))return;send({t:"seat",hero:n,pid:ME})});
+ const go=o.querySelector("#go");if(go)go.onclick=()=>{if(!ORDER.some(n=>RUN.seats[n]===ME)&&!confirm("You haven't picked a hero. Start anyway? You'll play the free ones."))return;send({t:"start",camp:campSnap()})};
+ const inv=o.querySelector("#inv");if(inv)inv.onclick=()=>invite();
+ const dn=o.querySelector("#done");if(dn)dn.onclick=()=>{UI.seats=false;UI.key="";renderStage();renderHand()};
+ o.querySelector("#leave").onclick=goHub}
+function peekOv(pl){const top=pl.peek.slice();const paint=()=>{const o=ov(`<div class="eyebrow">Future Sight</div><h2>🔮 The next draws</h2><p>Left is drawn first. Tap a card to move it to the front.</p>
+  <div class="choice">${top.map((c,i)=>`<div data-i="${i}"><div class="small" style="margin-bottom:4px">${i+1}${["st","nd","rd"][i]}</div>${cardHTML(c.k,"",pl)}</div>`).join("")}</div><button class="btn" id="seen">Lock it in</button>`);
+  o.querySelectorAll("[data-i]").forEach(d=>d.onclick=()=>{const i=+d.dataset.i;if(i){top.unshift(top.splice(i,1)[0]);hap();paint()}});
+  o.querySelector("#seen").onclick=e=>{e.target.disabled=true;hap("medium");send({t:"order",pool:pl.id,ids:top.map(c=>c.id)})}};paint()}
+function invite(){const link=`https://t.me/superclaudeli_bot?startapp=dnd_${NET.code}`,txt=`Debt Run live: join party ${NET.code}`;
+ if(tg&&tg.openTelegramLink){try{tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(txt));return}catch(e){}}
+ try{navigator.clipboard.writeText(link);showTip("Invite link copied")}catch(e){showTip(link)}}
+function showMap(){const rows=RUN.map.length,Wd=320,rh=74,Hd=rows*rh+20,X=(r,c)=>RUN.map[r].length===1?Wd/2:50+c*110,Y=r=>Hd-30-r*rh;
+ let lines="",nodes="";RUN.map.forEach((row,r)=>row.forEach((t,c)=>{if(r<rows-1)RUN.map[r+1].forEach((_,c2)=>{if(RUN.map[r+1].length===1||Math.abs(c2-c)<=1){const on=RUN.path.some(p=>p[0]===r&&p[1]===c)&&RUN.path.some(p=>p[0]===r+1&&p[1]===c2);lines+=`<line x1="${X(r,c)}" y1="${Y(r)}" x2="${X(r+1,c2)}" y2="${Y(r+1)}" stroke="${on?"#c6ff3d":"rgba(255,255,255,.14)"}" stroke-width="${on?3:2}" stroke-dasharray="${on?"":"4 6"}"/>`}});
+  const done=RUN.path.some(p=>p[0]===r&&p[1]===c),here=r===RUN.row&&c===RUN.col,big=t==="boss";
+  nodes+=`<g class="node${canNode(r,c)?" can":""}${done?" done":""}${here?" here":""}" data-r="${r}" data-c="${c}"><circle cx="${X(r,c)}" cy="${Y(r)}" r="${big?30:22}"/><text x="${X(r,c)}" y="${Y(r)+(big?9:7)}" text-anchor="middle" font-size="${big?26:19}">${ICON[t]}</text></g>`}));
+ const o=ov(`<div class="eyebrow">${E(CAMP.title||"Sngapura")} · debt run</div><h2 style="margin-top:6px">Pick a path</h2>${tagLine()}
+  <div class="small">Owed to the Duke: <span class="debt">${num(RUN.debt)}</span> gold${MP()?" · anyone can pick":""}</div>
+  <div class="row" style="margin:10px 0 4px">${RUN.heroes.map(h=>`<div class="hero-chip" style="width:70px;padding:6px 2px"><div class="av" style="background:${HEROES[h.n].col};width:26px;height:26px">${HEROES[h.n].ico}</div><b style="font-size:12px">${E(h.n)}</b><small>${h.hp}/${h.max}</small></div>`).join("")}</div>
+  <div id="map"><svg viewBox="0 0 ${Wd} ${Hd}">${lines}${nodes}</svg></div>
+  <div class="small" style="margin-top:6px">⚔️ fight · 💀 elite · 🍜 heal · 🧧 loot · 👑 boss · ${MP()?ORDER.map(n=>`${n} ${RUN.decks[n].length}`).join(" · ")+" cards":"deck "+RUN.decks.party.length+" cards"}</div>
+  <div class="row">${MP()?`<button class="btn ghost" id="seats">👥 Seats</button>`:""}<button class="btn ghost" id="quit">‹ Back to hub</button></div>`);
+ o.querySelector("#quit").onclick=goHub;const st=o.querySelector("#seats");if(st)st.onclick=()=>{UI.seats=true;UI.key="";renderStage()};
+ o.querySelectorAll(".node.can").forEach(n=>n.onclick=()=>{hap("medium");n.classList.add("here");send({t:"node",r:+n.dataset.r,c:+n.dataset.c})});
+ setTimeout(()=>{const m=o.querySelector(".node.can");m&&m.scrollIntoView({block:"center"})},50)}
+function restOv(){const o=ov(`<div class="eyebrow">Hawker centre</div><h2>🍜 Makan break</h2>${tagLine()}<p>Grab a table (no chope-ing). Choose one${MP()?" (anyone can pick)":""}.</p>
+ <div class="choice"><button class="btn" id="eat">Makan: heal everyone 40%</button>${relic.rewind?`<button class="btn ghost" id="kopi">Kopi-O: recharge Barn's rewind, heal 15%</button>`:""}</div>`);
+ o.querySelector("#eat").onclick=()=>{hap("medium");send({t:"rest",o:"eat"})};const k=o.querySelector("#kopi");if(k)k.onclick=()=>{hap("medium");send({t:"rest",o:"kopi"})}}
+function rewardOv(){const m=RUN.msg||{},mine=myPools().filter(id=>!RUN.picked[id]),id=mine[0];
+ const waitOn=poolIds().filter(x=>!RUN.picked[x]);
+ const head=`<div class="eyebrow">${E(m.eb||"")}</div><h2>${E(m.h||"")}</h2><p>${E(m.p||"")}</p>`;
+ if(!id){ov(`${head}${tagLine()}<p class="small" style="margin-top:14px">${waitOn.length?`Waiting for ${waitOn.join(", ")} to pick a card…`:"…"}</p>`);return}
+ const o=ov(`${head}<div class="small">${MP()?`Add a card to <b style="color:${HEROES[id].col}">${id}</b>'s hand:`:"Add a card to your deck:"}</div><div class="choice">${RUN.offers[id].map(k=>`<div data-k="${k}">${cardHTML(k)}</div>`).join("")}</div><button class="btn ghost" id="skip">Skip</button>`);
+ const pick=k=>{hap("medium");o.querySelectorAll("[data-k],#skip").forEach(x=>x.style.pointerEvents="none");send({t:"pick",pool:id,k})};
+ o.querySelectorAll("[data-k]").forEach(d=>d.onclick=()=>pick(d.dataset.k));o.querySelector("#skip").onclick=()=>pick(null)}
+function endOv(){const won=RUN.stage==="won";
+ const o=ov(won?`<div class="eyebrow">Victory</div><h1>Debt<br>cleared</h1><p>The Duke is down and his ledger is ash. The 10,000 gold is forgiven, at least in this timeline.</p>${tagLine()}<div class="row"><button class="btn" id="again">Play again</button><button class="btn ghost" id="hub">Hub</button></div>`
+  :`<div class="eyebrow" style="color:var(--pink)">Party wiped</div><h1>The Duke<br>collects</h1><p>You made it to ${RUN.row>=7?"the boss":"floor "+(RUN.row+1)} with <span class="debt">${num(RUN.debt)}</span> gold still owed.</p>${tagLine()}<div class="row"><button class="btn" id="again">Try again</button><button class="btn ghost" id="hub">Hub</button></div>`);
+ o.querySelector("#again").onclick=()=>MP()?send({t:"again",camp:campSnap()}):soloStart(false);o.querySelector("#hub").onclick=goHub}
+
+/* ---------- transports ---------- */
+function initRoom(mode,seed){clearUnits();S=null;rngS=seed|0;NET.log=[];NET.applied=0;NET.online=[];UI.key="";UI.seats=false;
+ RUN={mode,seats:{},stage:mode==="mp"?"lobby":"title"}}
+// solo: same engine, log kept in this phone's localStorage
+const SOLO="sng_debt_run_v2";
+function soloStart(resume){let sv=null;try{sv=JSON.parse(localStorage.getItem(SOLO))}catch(e){}
+ if(!resume||!sv)sv={seed:Math.floor(Math.random()*2**31),log:[]};initRoom("solo",sv.seed);NET.kind="solo";NET.code=null;
+ NET.send=a=>{NET.log.push(a);sv.log=NET.log;try{localStorage.setItem(SOLO,JSON.stringify(sv))}catch(e){}pump()};
+ if(sv.log.length){sv.log.forEach((a,i)=>NET.log[i]=a);pump()}else send({t:"solo",camp:campSnap()})}
+// local test transport (?net=local): tabs of one browser share a party through localStorage
+function localRoom(code){initRoom("mp",[...code].reduce((h,c)=>h*31+c.charCodeAt(0)|0,7));NET.kind="local";NET.code=code;const K="drl_"+code+"_";
+ NET.send=a=>{let s=1;while(localStorage.getItem(K+s))s++;localStorage.setItem(K+s,JSON.stringify(a));got(s,a)};
+ addEventListener("storage",e=>{if(e.key&&e.key.startsWith(K)&&e.newValue)got(+e.key.slice(K.length),JSON.parse(e.newValue))});
+ NET.online=[ME];for(let s=1;localStorage.getItem(K+s);s++)got(s,JSON.parse(localStorage.getItem(K+s)));renderStage()}
+// live: Supabase (append-only action log + realtime inserts + presence)
+let _sb=null;async function SB(){if(!_sb){const m=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");_sb=m.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}})}return _sb}
+const LIVE=()=>!!(SB_URL&&SB_KEY);
+async function liveRoom(code){const sb=await SB();const{data:room,error}=await sb.from("dr_rooms").select("code,seed").eq("code",code).maybeSingle();
+ if(error||!room)throw new Error(error?error.message:"No party called "+code);
+ initRoom("mp",room.seed);NET.kind="live";NET.code=code;try{localStorage.setItem("dr_room",code)}catch(e){}
+ let fetching=false;const catchUp=async()=>{if(fetching)return;fetching=true;try{for(;;){const{data,error}=await sb.from("dr_actions").select("seq,a").eq("room",code).gt("seq",contig()).order("seq").limit(1000);
+   if(error||!data||!data.length)break;data.forEach(r=>got(r.seq,r.a));if(data.length<1000)break}}finally{fetching=false}};
+ NET.send=async a=>{for(let i=0;i<3;i++){const{error}=await sb.rpc("dr_push",{p_room:code,p_a:a});if(!error)return catchUp();await new Promise(r=>setTimeout(r,600*(i+1)))}showTip("Connection lost, tap again");UI.pending.clear();UI.endPending=false;renderHand()};
+ const ch=sb.channel("dr:"+code,{config:{presence:{key:ME}}});
+ ch.on("postgres_changes",{event:"INSERT",schema:"public",table:"dr_actions",filter:"room=eq."+code},p=>{const r=p.new;if(r&&r.seq>contig()+1)catchUp();if(r)got(r.seq,r.a)})
+  .on("presence",{event:"sync"},()=>{NET.online=Object.keys(ch.presenceState());renderStage();updHud()})
+  .subscribe(st=>{if(st==="SUBSCRIBED"){ch.track({at:Date.now()});catchUp()}});
+ setInterval(()=>{if(!document.hidden)catchUp()},4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)catchUp()});
+ await catchUp();renderStage()}
+async function hostLive(){const sb=await SB();const{data,error}=await sb.rpc("dr_create_room");if(error)throw new Error(error.message);return(Array.isArray(data)?data[0]:data).code}
+async function recentRooms(){const sb=await SB();const{data}=await sb.from("dr_rooms").select("code,created_at").gt("created_at",new Date(Date.now()-12*3600e3).toISOString()).order("created_at",{ascending:false}).limit(6);return data||[]}
+const NETQ=new URLSearchParams(location.search).get("net")==="local";
+async function joinRoom(code){code=String(code||"").toUpperCase().replace(/[^A-Z]/g,"");if(code.length!==4)return showTip("Party codes are 4 letters");
+ closeOv();try{if(NETQ)localRoom(code);else await liveRoom(code)}catch(e){ov(`<h2>Couldn't join</h2><p>${E(e.message)}</p><button class="btn" id="ok">OK</button>`).querySelector("#ok").onclick=title}}
+async function host(){if(NETQ)return joinRoom(Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random()*24)]).join(""));
+ ov(`<h2>Opening a party…</h2>`);try{const c=await hostLive();await joinRoom(c)}catch(e){ov(`<h2>Couldn't open a party</h2><p>${E(e.message)}</p><button class="btn" id="ok">OK</button>`).querySelector("#ok").onclick=title}}
+async function joinScreen(){const o=ov(`<div class="eyebrow">Live co-op</div><h2>Join a party</h2><p class="small">Parties opened in the last 12 hours</p><div class="rooms" id="rl"><div class="small">Looking…</div></div>
+ <div class="small">or type the code</div><div class="row"><input class="cin" id="cin" maxlength="4" placeholder="ABCD" autocomplete="off"><button class="btn" id="jn">Join</button></div><button class="btn ghost" id="bk">‹ Back</button>`);
+ o.querySelector("#bk").onclick=title;o.querySelector("#jn").onclick=()=>joinRoom(o.querySelector("#cin").value);
+ let rs=[];try{rs=NETQ?[]:await recentRooms()}catch(e){}const rl=o.querySelector("#rl");if(!rl)return;
+ const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<60?m+" min ago":Math.round(m/60)+" h ago"};
+ rl.innerHTML=rs.length?rs.map(r=>`<button class="btn ghost" data-c="${E(r.code)}"><span class="dot live"></span>Party <b>${E(r.code)}</b> · ${ago(r.created_at)}</button>`).join(""):`<div class="small">No open parties. Host one!</div>`;
+ rl.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>joinRoom(b.dataset.c))}
 
 /* ---------- title ---------- */
-function title(){const saved=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})();
+function title(){RUN=null;$("hud").hidden=true;
+ const saved=(()=>{try{const v=JSON.parse(localStorage.getItem(SOLO));return v&&v.log&&v.log.length?v:null}catch(e){return null}})();
+ const last=(()=>{try{return localStorage.getItem("dr_room")}catch(e){return null}})();
+ const live=LIVE()||NETQ;
  const its=[];(CAMP.party||[]).forEach(p=>(p.items||[]).forEach(t=>its.push(t)));(CAMP.party||[]).forEach(p=>(p.powers||[]).forEach(w=>its.push(w.t)));
  const o=ov(`<div class="eyebrow">${E(CAMP.title||"Sngapura")} · a G campaign side quest</div><h1 style="margin-top:8px">Debt<br>Run</h1>
-  <p>The party owes ${E((CAMP.debt&&CAMP.debt.to)||"the Duke")} <span class="debt">${num((CAMP.debt&&CAMP.debt.gold)||10000)}</span> gold. Fight your way up to his tower, one card at a time.</p>
+  <p>The party owes ${E((CAMP.debt&&CAMP.debt.to)||"the Duke")} <span class="debt">${num((CAMP.debt&&CAMP.debt.gold)||10000)}</span> gold. Fight your way up to his tower, one card at a time. <b>Live co-op:</b> each brother plays his own hero from his own phone.</p>
   <div class="row">${ORDER.map(n=>`<div class="hero-chip"><div class="av" style="background:${HEROES[n].col}">${HEROES[n].ico}</div><b>${n}</b><small>${E(((CAMP.party||[]).find(p=>p.n===n)||{}).cls||HEROES[n].cls)}</small></div>`).join("")}</div>
   ${its.length?`<div class="relics">Carrying ${its.map(t=>`<span>${E(t)}</span>`).join("")}</div>`:""}
-  <div class="row" style="flex-direction:column;align-items:center;gap:8px;margin-top:18px">${saved&&saved.row>=0?`<button class="btn" id="cont" style="width:240px">Continue (floor ${saved.row+1})</button>`:""}<button class="btn ${saved&&saved.row>=0?"ghost":""}" id="new" style="width:240px">New run</button><button class="btn ghost" id="how" style="width:240px">How to play</button></div>`);
- o.querySelector("#new").onclick=newRun;const c=o.querySelector("#cont");if(c)c.onclick=()=>{RUN=saved;showMap()};o.querySelector("#how").onclick=how}
-function how(){const o=ov(`<h2>How to play</h2><p style="text-align:left">Each turn you get <b>3 energy</b> and draw 5 cards. Every card belongs to a hero, so if a hero goes down, their cards stop working.</p>
- <p style="text-align:left">Tap an enemy to target it, then tap a card. The tag over each enemy shows what it will do next, and who it's aiming at.</p>
- <p style="text-align:left"><b style="color:#ff3d8b">Eli</b> hits hard and builds Fury (bonus damage for everyone). <b style="color:#3de1ff">Theo</b> makes Guard, a shared shield. <b style="color:#c6ff3d">Zac</b> draws, heals and curses. <b style="color:#8b5cff">Barn</b> bends time${relic.rewind?", and once per rest his 10s Rewind undoes the last enemy turn":""}.</p>
- <p style="text-align:left">Every fight pays gold to the Duke. Beat him at the top to clear the debt.</p><button class="btn" id="ok">Got it</button>`);o.querySelector("#ok").onclick=title}
+  <div class="row" style="flex-direction:column;align-items:center;gap:8px;margin-top:18px">
+   ${live?`${last?`<button class="btn" id="rejoin" style="width:240px">Rejoin party ${E(last)}</button>`:""}<button class="btn ${last?"ghost":""}" id="host" style="width:240px">Host a party</button><button class="btn ghost" id="join" style="width:240px">Join a party</button>`:`<div class="small">Live co-op server not set up yet</div>`}
+   ${saved?`<button class="btn ghost" id="cont" style="width:240px">Continue solo run</button>`:""}<button class="btn ghost" id="solo" style="width:240px">Solo run (you play all 4)</button>
+   <button class="btn ghost" id="how" style="width:240px">How to play</button></div>`);
+ const b=(id,f)=>{const x=o.querySelector("#"+id);if(x)x.onclick=f};
+ b("rejoin",()=>joinRoom(last));b("host",host);b("join",joinScreen);b("cont",()=>soloStart(true));b("solo",()=>soloStart(false));b("how",how)}
+function how(){const o=ov(`<h2>How to play</h2><p style="text-align:left"><b>Co-op:</b> host a party, the boys join from their own phones and each takes a hero. Every hero has his own hand, 3 energy and 5 cards a turn. Play at the same time, tap End turn, and the enemies move once everyone's done. Map paths and hawker stops: anyone can pick. Enemies are tougher in co-op.</p>
+ <p style="text-align:left">Tap an enemy to target it, then tap a card. The tag over each enemy shows what it will do next, and who it's aiming at. If a hero goes down, his cards stop working until the fight ends.</p>
+ <p style="text-align:left"><b style="color:#ff3d8b">Eli</b> hits hard and builds Fury (bonus damage for everyone). <b style="color:#3de1ff">Theo</b> makes Guard, a shared shield. <b style="color:#c6ff3d">Zac</b> sees the future (Future Sight shows enemy moves 2 turns ahead), heals and curses. <b style="color:#8b5cff">Barn</b> bends time${relic.rewind?", and once per rest his 10s Rewind undoes the last enemy turn":""}.</p>
+ <p style="text-align:left">Someone dropped out? Tap 👥 and take his hero. <b>Solo</b> plays the old way: one shared deck for all 4.</p><button class="btn" id="ok">Got it</button>`);o.querySelector("#ok").onclick=title}
 
 /* ---------- boot ---------- */
+const CAMP_RELIC={axe:false,armour:false,prata:false,bob:false,rewind:false};
 fetch("g.json?"+Date.now()).then(r=>r.json()).catch(()=>({})).then(D=>{if(D&&D.dnd)CAMP=Object.assign(CAMP,D.dnd);
  for(const p of CAMP.party||[]){const s=[...(p.items||[]),...(p.powers||[]).map(w=>w.t)].join(" | ").toLowerCase();
-  if(/axe/.test(s)&&p.n==="Eli")relic.axe=true;if(/armou?r/.test(s))relic.armour=true;if(/prata/.test(s))relic.prata=true;if(/pocket bob/.test(s))relic.bob=true;if(/rewind/.test(s))relic.rewind=true}
- NAME.first=CAMP.scene&&CAMP.scene.t||"Break-in!";
+  if(/axe/.test(s)&&p.n==="Eli")CAMP_RELIC.axe=true;if(/armou?r/.test(s))CAMP_RELIC.armour=true;if(/prata/.test(s))CAMP_RELIC.prata=true;if(/pocket bob/.test(s))CAMP_RELIC.bob=true;if(/rewind/.test(s))CAMP_RELIC.rewind=true}
+ Object.assign(relic,CAMP_RELIC);
  // idle scene behind the menus
  S={units:[]};const hx=[-2.1,-.7,.7,2.1];ORDER.forEach((n,i)=>{const g=buildHero(n);g.position.set(hx[i],0,2);g.lookAt(0,0,-3);scene.add(g);S.units.push({side:"hero",g,home:g.position.clone(),ph:i,hp:1})});
  const d=buildFoe("duke");d.position.set(0,0,-2);d.lookAt(0,0,3);scene.add(d);S.units.push({side:"foe",g:d,home:d.position.clone(),ph:0,hp:1});
- loop();title()});
-window.__dbg=()=>({S,RUN,startCombat,closeOv});
+ loop();
+ const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||new URLSearchParams(location.search).get("tgWebAppStartParam")||"";
+ const qr=new URLSearchParams(location.search).get("room")||(/^dnd_([A-Za-z]{4})$/.exec(sp)||[])[1];
+ if(qr&&(LIVE()||NETQ))joinRoom(qr);else title()});
+window.__dbg=()=>({S,RUN,NET,UI,ME,send});
 </script></body></html>
