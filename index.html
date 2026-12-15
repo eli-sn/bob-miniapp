@@ -101,12 +101,21 @@ function trips(){document.getElementById("s-trips").innerHTML=D.trips.map(t=>`<d
  ${days(t.start)>=0?`<div class="big" style="color:var(--num);margin:8px 0 2px">${days(t.start)}</div><div class="note">days to go</div>`:""}</div>
  ${(t.sections||[]).map(s=>`<div class="card"><p class="lab">${E(s.label)}</p>${(s.rows||[]).map(r=>`<div class="row"><span class="x">${E(r.t)}${r.warn?`<span class="chip warn">${E(r.warn)}</span>`:""}<small>${E(r.note||"")}</small></span></div>`).join("")}
  ${(s.checks||[]).map(c=>`<div class="chk${c.done?" done":""}"><u></u><span>${E(c.t)}</span></div>`).join("")}</div>`).join("")}`).join("")||`<div class="card"><div class="empty">No trips yet</div></div>`}
-/* BBDC */
-function bbdc(){const b=D.bbdc;document.getElementById("s-bbdc").innerHTML=b?`<div class="card"><p class="lab">${E(b.cls||"Driving licence")}</p><p class="ttl">${E(b.stage||"")}</p>
- <div class="bar"><div style="width:${Math.min(100,Math.round((b.done||0)/(b.total||1)*100))}%"></div></div><div class="note">${b.done||0} of ${b.total||"?"} lessons</div></div>
+/* BBDC: stage, progress, next deadline, money, open slots, booked, roadmap */
+function bbdc(){const b=D.bbdc,el=document.getElementById("s-bbdc");
+ if(!b){el.innerHTML=`<div class="card"><p class="lab">BBDC</p><p class="ttl">Waiting on your details</p><p class="note">Send Bob your stage, lessons done and any booked dates, or a screenshot of your BBDC page.</p></div>`;return}
+ const st=b.steps||[],dn=b.total?(b.done||0):st.filter(c=>c.done).length,tot=b.total||st.length||1;
+ const dl=(b.deadlines||[]).filter(d=>days(d.date)>=0).sort((x,y)=>x.date.localeCompare(y.date));
+ const when=d=>fmt(d+"T12:00:00+08:00",{day:"numeric",month:"short"});
+ el.innerHTML=`<div class="card"><p class="lab">${E(b.cls||"Driving licence")}</p><p class="ttl">${E(b.stage||"")}</p>
+ <div class="bar"><div style="width:${Math.min(100,Math.round(dn/tot*100))}%"></div></div><div class="note">${dn} of ${tot} ${b.total?"lessons":"steps done"}</div></div>
+ ${b.next?`<div class="card ask"><p class="lab" style="color:var(--ask-text)">Next up</p><p class="ttl" style="color:#fff">${E(b.next.t)}</p>${b.next.date?`<div class="big" style="margin:8px 0 2px">${days(b.next.date)}</div><div class="note">days left, by ${when(b.next.date)}</div>`:""}${b.next.note?`<p class="note" style="margin:8px 0 0">${E(b.next.note)}</p>`:""}</div>`:""}
+ ${dl.length?`<div class="cds">${dl.slice(0,4).map(d=>`<div class="card"><div class="big">${days(d.date)}</div><div class="note">days to ${E(d.label)}</div></div>`).join("")}</div><div style="height:12px"></div>`:""}
+ ${b.balance!=null?`<div class="card"><p class="lab">BBDC account</p><div class="big" style="font-size:44px;line-height:44px${b.topup?";color:var(--red)":""}">S$${E(b.balance)}</div>${b.topup?`<p class="note">${E(b.topup)}</p>`:""}</div>`:""}
+ ${(b.options||[]).length?`<div class="card"><p class="lab">Slots on offer</p>${b.options.map(x=>`<div class="row"><span class="t">${E(x.when)}</span><span class="x">${E(x.t)}${x.cost?`<span class="chip">S$${E(x.cost)}</span>`:""}</span></div>`).join("")}<p class="note" style="margin:8px 0 0">Tell Bob which one and it gets booked after you top up.</p></div>`:""}
  <div class="card"><p class="lab">Booked</p>${(b.booked||[]).map(x=>`<div class="row"><span class="t">${E(x.when)}</span><span class="x">${E(x.t)}</span></div>`).join("")||`<div class="empty">Nothing booked</div>`}</div>
- <div class="card"><p class="lab">Steps</p>${(b.steps||[]).map(c=>`<div class="chk${c.done?" done":""}"><u></u><span>${E(c.t)}</span></div>`).join("")}</div>`
- :`<div class="card"><p class="lab">BBDC</p><p class="ttl">Waiting on your details</p><p class="note">Send Bob your stage, lessons done and any booked dates, or a screenshot of your BBDC page.</p></div>`}
+ <div class="card"><p class="lab">Roadmap</p>${st.map(c=>`<div class="chk${c.done?" done":""}"><u></u><span style="flex:1">${E(c.t)}</span>${c.when?`<span class="note">${E(c.when)}</span>`:""}</div>`).join("")}</div>
+ ${b.link?`<div class="card"><p class="lab">Full plan</p><a href="${E(b.link)}" style="color:var(--num)" onclick="if(tg){tg.openLink(this.href);return false}">Open the Class 3A roadmap</a></div>`:""}`}
 /* People */
 function people(){document.getElementById("s-people").innerHTML=`<div class="card"><p class="lab">Birthdays and dates</p>${D.people.map(p=>`<div class="row"><span class="t">${E(p.date)}</span><span class="x">${E(p.t)}${p.inDays!=null?`<span class="chip">${p.inDays} days</span>`:""}<small>${E(p.note||"")}</small></span></div>`).join("")||`<div class="empty">None yet</div>`}</div>`}
 /* Money */
