@@ -1,0 +1,9 @@
+# Optional: deploy with `npx wrangler deploy` from this folder instead of the dashboard.
+# Then: npx wrangler secret put BOT_TOKEN ; npx wrangler secret put NAS_AUTH
+name = "bob-gate"
+main = "gate.js"
+compatibility_date = "2026-12-01"
+
+[[services]]
+binding = "NAS"
+service = "vlogs-nas"
