@@ -46,7 +46,7 @@ box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06)}
 .ev.tm{background:transparent!important;color:var(--ink);padding:0 1px;font-weight:400}.ev.tm i{display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 3px 1px 0;vertical-align:middle}
 .ev.hl{background:rgba(214,26,44,.14)!important;color:var(--red)!important;font-weight:600}
 .more{z-index:1;pointer-events:none;font-size:10px;color:var(--mute);padding:0 4px;line-height:14px}
-.ag .row{align-items:flex-start}.ag .row .t{min-width:96px;padding-top:1px}.ag .row .x{display:flex;gap:10px;align-items:stretch}.ag .bar2{width:4px;border-radius:4px;flex:0 0 auto}
+.ag .row{align-items:flex-start}.ag .row .t{flex:0 0 108px;min-width:0;white-space:normal;padding-top:1px}.ag .row .x{display:flex;gap:10px;align-items:stretch}.ag .bar2{width:4px;border-radius:4px;flex:0 0 auto}
 .ag .row .x div small{display:block;color:var(--mute);font-size:12px}
 .tg{position:relative;display:grid;margin:0 -8px 0 -14px}
 .tg .hd{text-align:center;font-size:11px;color:var(--mute);padding:2px 0 6px;border:0;background:none;font:inherit;font-size:11px}
@@ -111,7 +111,6 @@ const evRow=e=>`<div class="row"><span class="t">${e.allDay?"All day":fmt(e.star
 /* Calendar: month grid, week and day views. Colours = Google event colorId ("c" on each event). */
 const GC={1:"#7986cb",2:"#33b679",3:"#8e24aa",4:"#e67c73",5:"#f6bf26",6:"#f4511e",7:"#039be5",8:"#616161",9:"#3f51b5",10:"#0b8043",11:"#d50000"};
 const col=e=>GC[e.c]||"#8a90a0",ink=e=>e.c==5||e.c=="5"?"#3a2c00":"#fff";
-const LEG=[[9,"Work"],[4,"Angela"],[6,"Family, birthdays"],[10,"Friends"],[7,"Travel"],[5,"Admin"]];
 const kAdd=(k,n)=>{const d=new Date(k+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const kDow=k=>(new Date(k+"T00:00:00Z").getUTCDay()+6)%7; /* Mon=0 */
 const kFmt=(k,o)=>fmt(k+"T12:00:00+08:00",o);
@@ -174,7 +173,7 @@ function week(){const wk0=kAdd(sel,-kDow(sel)),wkeys=[...Array(7)].map((_,i)=>kA
  ${view==="month"?month():grid(view==="week"?wkeys:[sel])}</div>
  ${view!=="week"?`<div class="card ag"><p class="lab">${sel===today?"Today":kFmt(sel,{weekday:"long",day:"numeric",month:"short"})}</p>${list.length?list.map(agRow).join(""):`<div class="empty">Nothing on. Free day.</div>`}</div>`:""}
  ${cd?`<div class="cds">${cd}</div><div style="height:12px"></div>`:""}
- <div class="card" style="padding:16px 22px"><div class="leg">${LEG.map(([c,l])=>`<span><i style="background:${GC[c]}"></i>${l}</span>`).join("")}</div></div>`;
+ ${(D.legend||[]).length?`<div class="card" style="padding:16px 22px"><div class="leg">${D.legend.map(x=>`<span><i style="background:${GC[x.c]||"#8a90a0"}"></i>${E(x.t)}</span>`).join("")}</div></div>`:""}`;
  const root=document.getElementById("s-week");
  root.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{view=b.dataset.v;haptic();week()});
  root.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(b.dataset.go==="t"){sel=today;haptic();week()}else go(+b.dataset.go)});
