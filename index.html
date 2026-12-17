@@ -98,15 +98,14 @@ section{display:none}section.on{display:block}
 <nav id="nav"></nav>
 <script>
 const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#f7f7f8");tg.setBackgroundColor("#eceef1")}catch(e){}}
-function load(){try{const h=new URLSearchParams(location.hash.slice(1)).get("d");if(!h)return null;const b=atob(h.replace(/-/g,"+").replace(/_/g,"/"));
- return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}catch(e){return null}}
-const DEF={events:[],reminders:[],countdowns:[],trips:[],bbdc:null,people:[],money:null,vlogs:[]},D=Object.assign({},DEF,load()||{});
+const DEF={events:[],reminders:[],countdowns:[],trips:[],bbdc:null,people:[],money:null,vlogs:[]},D=Object.assign({},DEF);let LOADED=false;
+/* No data ever rides in the link: it comes only from the gate, after Telegram's signed login says this is Eli. */
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tz="Asia/Singapore",now=new Date(),key=d=>d.toLocaleDateString("en-CA",{timeZone:tz});
 const fmt=(d,o)=>new Date(d).toLocaleString("en-SG",Object.assign({timeZone:tz},o));
 const days=n=>Math.ceil((new Date(n+"T00:00:00+08:00")-now)/864e5);
 const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;document.getElementById("hi").textContent="Hey "+(u&&u.first_name||"Eli");
-const upd=()=>document.getElementById("upd").textContent=D.updated?"Updated "+fmt(D.updated,{weekday:"short",hour:"numeric",minute:"2-digit"}):"Loading…";upd();
+const upd=()=>document.getElementById("upd").textContent=D.updated?"Updated "+fmt(D.updated,{weekday:"short",hour:"numeric",minute:"2-digit"}):LOADED?"No data yet. Ask Bob to refresh.":"Loading…";upd();
 const evOn=k=>D.events.filter(e=>e.allDay?(k>=e.start&&k<e.end):key(new Date(e.start))===k).sort((a,b)=>(a.allDay?0:1)-(b.allDay?0:1)||String(a.start).localeCompare(b.start));
 const evRow=e=>`<div class="row"><span class="t">${e.allDay?"All day":fmt(e.start,{hour:"numeric",minute:"2-digit"})}</span><span class="x">${E(e.t)}</span></div>`;
 /* Calendar: month grid, week and day views. Colours = Google event colorId ("c" on each event). */
@@ -221,9 +220,8 @@ function opens(){const el=document.getElementById("s-opens");el.innerHTML=`<div 
   <div class="card"><p class="lab">Latest</p>${o.slice(0,40).map(x=>`<div class="row"><span class="t">${E(String(x.t).slice(5,16))}</span><span class="x">${E(x.name||"Not from Telegram")}<span class="chip${x.allowed?"":" warn"}">${E(APPN[x.app]||x.app)}${x.allowed?"":" · blocked"}</span></span></div>`).join("")||`<div class="empty">Nothing yet</div>`}</div>`})
  .catch(()=>{el.innerHTML=`<div class="card"><p class="lab">Who opened the apps</p><div class="empty">Couldn't reach the gate. Try again later.</div></div>`})}
 const TABS=[["week","Calendar",week],["rem","Reminders",rem],["trips","Trips",trips],["bbdc","BBDC",bbdc],["people","People",people],["money","Money",money],["vlogs","Vlogs",vlogs],["opens","Opens",opens]];
-TABS.forEach(t=>t[2]());
-/* Fresh data from the NAS via the gate; the link's #d= copy is only a fallback */
-bobData("dash",null,true).then(x=>{if(!x||!x.updated||(D.updated&&x.updated<D.updated))return;Object.keys(D).forEach(k=>delete D[k]);Object.assign(D,DEF,x);upd();TABS.forEach(t=>t[0]!=="opens"&&t[2]())}).catch(()=>{});
+/* Data comes only from the NAS via the gate (Eli only). Anyone else, or a copied link opened outside Telegram, gets the private screen. */
+bobData("dash").then(x=>{Object.assign(D,DEF,x||{});LOADED=true;upd();TABS.forEach(t=>t[2]())});
 const nav=document.getElementById("nav");nav.innerHTML=TABS.map((t,i)=>`<button data-s="${t[0]}"${i?"":' class="on"'}>${t[1]}</button>`).join("");
 nav.onclick=e=>{const b=e.target.closest("button");if(!b)return;nav.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.s));window.scrollTo(0,0);tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged()};
