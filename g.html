@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Brotherhood</title><script src="https://telegram.org/js/telegram-web-app.js"></script><script>(function(){var p=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe||{}).start_param||new URLSearchParams(location.search).get("tgWebAppStartParam");var q=new URLSearchParams(location.search);if(q.get("tab"))return;if(p==="ns"||p==="tab")location.replace("ns.html"+location.search+location.hash);if(p==="dnd"||p==="game")location.replace("dnd.html"+location.search+location.hash)})()</script>
+<title>Brotherhood</title><script src="https://telegram.org/js/telegram-web-app.js"></script><script src="bob.js"></script><script>(function(){var p=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe||{}).start_param||new URLSearchParams(location.search).get("tgWebAppStartParam");var q=new URLSearchParams(location.search);if(q.get("tab"))return;if(p==="ns"||p==="tab")location.replace("ns.html"+location.search+location.hash);if(p==="dnd"||p==="game")location.replace("dnd.html"+location.search+location.hash)})()</script>
 <style>
 :root{--bg:#07070c;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--fg:#f4f4f7;--mute:#9a9aae;--lime:#c6ff3d;--pink:#ff3d8b;--cyan:#3de1ff;--vio:#8b5cff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -73,7 +73,7 @@ const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.s
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tz="Asia/Singapore",fmt=(d,o)=>new Date(d).toLocaleString("en-SG",Object.assign({timeZone:tz},o));
 const COL=["#c6ff3d","#3de1ff","#ff3d8b","#8b5cff","#ffb03d"],GR=["linear-gradient(160deg,#8b5cff,#ff3d8b)","linear-gradient(160deg,#3de1ff,#8b5cff)","linear-gradient(160deg,#ff3d8b,#ffb03d)","linear-gradient(160deg,#c6ff3d,#3de1ff)"];
-fetch("g.json?"+Date.now()).then(r=>r.json()).catch(()=>({})).then(D=>{D=Object.assign({crew:["Eli","Theo","Zac","Barn"],plans:[],vlogs:[],bills:[]},D);
+bobData("g").then(D=>{D=Object.assign({crew:[],plans:[],vlogs:[],bills:[]},D);
  renderDnd(D);
  const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;document.getElementById("hi").textContent="yo "+(u&&u.first_name||"bro")+", here's what's cooking";
  if(D.updated)document.getElementById("upd").textContent="Sng bros HQ · "+fmt(D.updated,{weekday:"short",hour:"numeric",minute:"2-digit"});

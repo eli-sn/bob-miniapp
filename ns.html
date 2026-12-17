@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ns chiggers · tab</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>ns chiggers · tab</title><script src="https://telegram.org/js/telegram-web-app.js"></script><script src="bob.js"></script>
 <style>
 :root{--bg:#0b0b0f;--card:#15151c;--line:#25252f;--fg:#f3f3f6;--mute:#8d8d9c;--owed:#5cf2a5;--owe:#ff6b5c;--acc:#ffd23d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -120,7 +120,7 @@ const TABS=[["bal","Balances"],["act","Activity"],["add","+ Add"]],nav=$("nav");
 nav.innerHTML=TABS.map((t,i)=>`<button data-s="${t[0]}"${i?"":' class="on"'}>${t[1]}</button>`).join("");
 nav.onclick=e=>{const b=e.target.closest("button");if(!b)return;nav.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.s));tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred("light")};
 let meTg=null;
-fetch("ns.json?"+Date.now()).then(r=>r.json()).catch(()=>({})).then(d=>{D=Object.assign({crew:["Eli","Mado","Vann","Ethan"],items:[],base:"SGD",rates:{SGD:1}},d);VIEW=D.base;
+bobData("ns").then(d=>{D=Object.assign({crew:[],items:[],base:"SGD",rates:{SGD:1}},d);VIEW=D.base;
  const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,ids=D.ids||{};
  if(u){meTg=Object.keys(ids).find(n=>ids[n]===u.id)||D.crew.find(n=>n.toLowerCase()===(u.first_name||"").toLowerCase())||null}
  ME=meTg||D.crew[0];F.paid=meTg;F.split=[...D.crew];

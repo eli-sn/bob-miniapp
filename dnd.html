@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Sngapura: Debt Run</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Sngapura: Debt Run</title><script src="https://telegram.org/js/telegram-web-app.js"></script><script src="bob.js"></script>
 <style>
 :root{--bg:#07070c;--fg:#f4f4f7;--mute:#9a9aae;--line:rgba(255,255,255,.1);--lime:#c6ff3d;--pink:#ff3d8b;--cyan:#3de1ff;--vio:#8b5cff;--gold:#ffc43d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -430,7 +430,7 @@ function how(){const o=ov(`<h2>How to play</h2><p style="text-align:left">Each t
  <p style="text-align:left">Every fight pays gold to the Duke. Beat him at the top to clear the debt.</p><button class="btn" id="ok">Got it</button>`);o.querySelector("#ok").onclick=title}
 
 /* ---------- boot ---------- */
-fetch("g.json?"+Date.now()).then(r=>r.json()).catch(()=>({})).then(D=>{if(D&&D.dnd)CAMP=Object.assign(CAMP,D.dnd);
+bobData("g","dnd").then(D=>{if(D&&D.dnd)CAMP=Object.assign(CAMP,D.dnd);
  for(const p of CAMP.party||[]){const s=[...(p.items||[]),...(p.powers||[]).map(w=>w.t)].join(" | ").toLowerCase();
   if(/axe/.test(s)&&p.n==="Eli")relic.axe=true;if(/armou?r/.test(s))relic.armour=true;if(/prata/.test(s))relic.prata=true;if(/pocket bob/.test(s))relic.bob=true;if(/rewind/.test(s))relic.rewind=true}
  NAME.first=CAMP.scene&&CAMP.scene.t||"Break-in!";
