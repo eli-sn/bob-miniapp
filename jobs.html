@@ -49,6 +49,14 @@ textarea{min-height:210px;resize:vertical;line-height:1.5;font-size:15px}
 .tag.v{background:rgba(139,92,246,.12);color:#6d3fe0}.tag.g{background:rgba(16,150,110,.11);color:#0a7a57}.tag.o{background:rgba(217,100,0,.1);color:var(--orange)}.tag.p{background:rgba(219,39,119,.1);color:#c0216a}.tag.m{background:rgba(20,20,20,.05);color:var(--mute)}
 .tag.warn{background:rgba(214,26,44,.09);color:var(--red)}
 .why{color:var(--mute);font-size:14px;margin-bottom:12px}
+.jd{margin:0 0 12px;border-radius:16px;background:rgba(255,255,255,.3);box-shadow:var(--glass)}
+.jd summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;font-weight:600;font-size:15px;cursor:pointer}
+.jd summary::-webkit-details-marker{display:none}.jd summary span{color:var(--mute);font-weight:400;font-size:12px;white-space:nowrap}
+.jd summary i{font-style:normal;color:var(--num);transition:transform .2s}.jd[open] summary i{transform:rotate(180deg)}
+.jdb{padding:0 14px 14px;font-size:14px;line-height:1.5;color:var(--ink);max-height:60vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.jdb h4{margin:14px 0 4px;font-size:12px;letter-spacing:.02em;color:var(--num);font-weight:600}.jdb h4:first-child{margin-top:2px}
+.jdb p{margin:0 0 8px}.jdb ul{margin:0 0 8px;padding-left:18px}.jdb li{margin:0 0 4px}
+.jdb .src{color:var(--mute);font-size:12px;margin-top:8px}
 .gaps{font-size:13px;margin-top:8px;color:var(--orange)}.gaps.ok{color:var(--ok)}
 .btn{display:block;width:100%;border:0;font:inherit;font-weight:600;font-size:15px;padding:15px;border-radius:16px;margin-top:10px;text-align:center;text-decoration:none;color:#fff;
 background:radial-gradient(140% 120% at 50% 120%,var(--ask1),var(--ask2) 35%,var(--ask3) 70%,var(--ask4));box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 10px 22px -12px rgba(4,20,120,.6)}
@@ -112,7 +120,7 @@ const timers={};
 function save(k,obj){obj.u=Date.now();lsSet(k,obj);clearTimeout(timers[k]);timers[k]=setTimeout(()=>cloudSet(k,obj),700)}
 
 // ---- state
-let D,WHO,P,ST,PF,F,CUR=null,LASTPOS=0,LISTN=150,NEXTN=150,FOPEN=false;
+let D,WHO,P,ST,PF,F,CUR=null,LASTPOS=0,LISTN=150,NEXTN=150,FOPEN=false,JDOPEN=lsGet("jdopen")===true;
 const STATUS=[["todo","To do"],["l","Later"],["a","Applied"],["s","Skipped"],["all","All"]];
 const SL={a:"Applied",l:"Later",s:"Skipped"};
 const stOf=j=>ST.s[j.id]||"";
@@ -154,6 +162,7 @@ function renderNext(){const L=list();let i=L.findIndex(j=>j.id===CUR);if(i<0)i=M
  <div class="co">${E(j.co)}</div><div class="role">${E(j.role)}</div>
  <div class="tags">${tags.map(([t,c])=>`<span class="tag ${c}">${E(t)}</span>`).join("")}${j.rights_note?`<span class="tag warn">${E(j.rights_note)}</span>`:""}</div>
  ${j.why?`<div class="why">${E(j.why)}</div>`:""}
+ ${jdHtml(j.jd)}
  <textarea id="draft">${E(txt)}</textarea>
  <div class="gaps${g.length?"":" ok"}" id="gaps">${gapTxt(g)}</div>
  <div class="row2"><button class="btn" id="copy">Copy note</button><button class="btn ghost" id="open">Open apply page ↗</button></div>
@@ -162,7 +171,14 @@ function renderNext(){const L=list();let i=L.findIndex(j=>j.id===CUR);if(i<0)i=M
  <div class="st"><button class="a${s==="a"?" on":""}" data-mark="a">✓ Applied</button><button class="l${s==="l"?" on":""}" data-mark="l">Later</button><button class="s${s==="s"?" on":""}" data-mark="s">Skip</button></div>
  <div class="navrow"><button id="prev">‹ Prev</button><button id="next">Next ›</button></div>
  <div class="note">Nothing gets sent from here. Copy the note, open the page, apply there yourself, then tap Applied.</div></div>`+allList(L,j.id);
+ const jd=$("jd");if(jd)jd.ontoggle=()=>{JDOPEN=jd.open;lsSet("jdopen",JDOPEN)};
  $("draft").oninput=e=>{ST.d[j.id]=e.target.value;$("gaps").className="gaps"+(gaps(e.target.value).length?"":" ok");$("gaps").innerHTML=gapTxt(gaps(e.target.value));save(k("st"),ST)}}
+function jdHtml(jd){if(!jd||!jd.text)return"";let h="",ul=false;const endUl=()=>{if(ul){h+="</ul>";ul=false}};
+ for(const ln of jd.text.split("\n")){if(ln.startsWith("## ")){endUl();h+=`<h4>${E(ln.slice(3))}</h4>`}
+  else if(ln.startsWith("• ")){if(!ul){h+="<ul>";ul=true}h+=`<li>${E(ln.slice(2))}</li>`}
+  else{endUl();h+=`<p>${E(ln)}</p>`}}endUl();
+ return `<details class="jd" id="jd"${JDOPEN?" open":""}><summary>Job description <span>${E([jd.pay,jd.remote].filter(Boolean).join(" · "))} <i>▾</i></span></summary><div class="jdb">${h}
+ <div class="src">Key parts from the company's job page${jd.src?" ("+E(jd.src)+")":""}. The full post is behind Open apply page.</div></div></details>`}
 // full list of roles under the card: tap one to jump to it
 const BL={"":"To do",a:"Applied",l:"Later",s:"Skipped"};
 function allList(L,cur){const ci=L.findIndex(x=>x.id===cur),n=Math.max(NEXTN,ci+1);
