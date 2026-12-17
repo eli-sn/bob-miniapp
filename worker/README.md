@@ -5,10 +5,11 @@ Serves the Mini Apps' data from Eli's NAS to Telegram users who are allowed to s
 - `POST /data/g` (Brotherhood hub + Debt Run): Eli or current members of group G.
 - `POST /data/ns` (ns chiggers tab): Eli or current members of ns chiggers.
 - `POST /data/dash` (dashboard): Eli only.
+- `POST /data/jobs` (Apply helper, Barn's and Theo's job sheets): Eli or current members of group G.
 - `POST /opens?days=7`: Eli only, the open log.
 
 Body is Telegram's `initData` string. The Worker checks its HMAC with the bot token, so nobody can fake it from a browser.
-Data files and the open log live on the NAS in `/OSMOVLOGS/Apps/bob-miniapp/` (`g.json`, `ns.json`, `dash.json`, `opens/YYYY-MM-DD.jsonl`, `history/`).
+Data files and the open log live on the NAS in `/OSMOVLOGS/Apps/bob-miniapp/` (`g.json`, `ns.json`, `dash.json`, `jobs.json`, `opens/YYYY-MM-DD.jsonl`, `history/`).
 
 ## Set up (Cloudflare dashboard)
 1. Workers & Pages > Create > Worker, name it `bob-gate`, Deploy, then Edit code: paste `gate.js`, Deploy.

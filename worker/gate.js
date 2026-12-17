@@ -18,6 +18,7 @@ const APPS = {
   g:    { file: "g.json",    group: -1002176457974 }, // Brotherhood hub + Debt Run (group "g")
   ns:   { file: "ns.json",   group: -1006075062796 }, // ns chiggers trip splitter
   dash: { file: "dash.json", group: null },           // Eli's dashboard
+  jobs: { file: "jobs.json", group: -1002176457974 }, // Apply helper (Barn's + Theo's job sheets), group "g"
 };
 const MAX_AGE = 86400;          // initData older than 1 day is refused (limits replay of a leaked login)
 const MAX_SKEW = 300;           // and so is initData dated more than 5 minutes in the future

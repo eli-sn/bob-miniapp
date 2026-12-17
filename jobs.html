@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apply helper</title><script src="https://telegram.org/js/telegram-web-app.js"></script><script src="bob.js"></script>
+<style>
+:root{--bg:#0b0b0f;--card:#15151c;--line:#25252f;--fg:#f3f3f6;--mute:#8d8d9c;--ok:#5cf2a5;--no:#ff6b5c;--acc:#ffd23d;--later:#7aa8ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}body{margin:0;color:var(--fg);font:15px/1.4 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;padding:0 14px calc(96px + env(safe-area-inset-bottom))}
+header{padding:26px 4px 6px}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:800}
+h1{margin:4px 0 0;font-size:40px;line-height:.95;font-weight:900;letter-spacing:-.04em}
+.who{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px}
+.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip small{opacity:.6;font-weight:600;margin-left:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:12px 0}
+.card h2{margin:0 0 8px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:800}
+.stats{display:flex;gap:8px;margin-top:4px}.stats div{flex:1}.stats b{display:block;font-size:28px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stats small{color:var(--mute);font-size:12px;font-weight:700}
+.bar{height:8px;border-radius:99px;background:#22222c;overflow:hidden;display:flex;margin-top:12px}.bar i{display:block;height:100%}
+.ftog{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--fg);font:inherit;font-weight:800;padding:0}
+.ftog span{color:var(--mute);font-weight:600;font-size:13px}
+.fgrp{margin-top:12px}.fgrp label{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+input,textarea{width:100%;background:#0f0f14;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:210px;resize:vertical;line-height:1.45;font-size:15px}
+.pos{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.co{font-size:26px;font-weight:900;letter-spacing:-.03em;margin-top:6px;line-height:1.05}
+.role{font-size:16px;margin-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tag{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:#20202a;color:#c9c9d6}
+.tag.warn{background:rgba(255,107,92,.15);color:var(--no)}
+.why{color:var(--mute);font-size:14px;margin-bottom:12px}
+.gaps{font-size:13px;margin-top:8px;color:var(--acc)}.gaps.ok{color:var(--ok)}
+.btn{display:block;width:100%;border:0;font:inherit;font-weight:800;font-size:15px;padding:15px;border-radius:16px;background:var(--acc);color:#0b0b0f;margin-top:10px;text-align:center;text-decoration:none}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--fg)}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.st{display:flex;gap:8px;margin-top:14px}.st button{flex:1;border:1px solid var(--line);background:none;color:var(--fg);font:inherit;font-weight:800;font-size:14px;padding:13px 6px;border-radius:14px}
+.st .a{border-color:var(--ok);color:var(--ok)}.st .a.on{background:var(--ok);color:#0b0b0f}
+.st .l{border-color:var(--later);color:var(--later)}.st .l.on{background:var(--later);color:#0b0b0f}
+.st .s{color:var(--mute)}.st .s.on{background:var(--mute);color:#0b0b0f}
+.navrow{display:flex;justify-content:space-between;margin-top:10px}.navrow button{background:none;border:0;color:var(--mute);font:inherit;font-weight:700;padding:8px 4px}
+.note{color:var(--mute);font-size:12px;margin-top:10px}
+.empty{color:var(--mute);padding:8px 0}
+.li{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.li:first-of-type{border-top:0}
+.dot{flex:0 0 10px;height:10px;border-radius:50%;background:#33333f}.dot.a{background:var(--ok)}.dot.l{background:var(--later)}.dot.s{background:var(--mute);opacity:.5}
+.li .n{flex:1;min-width:0}.li b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f label{display:block;font-size:12px;font-weight:800;color:var(--mute);margin:14px 0 6px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:99px;background:rgba(25,25,32,.9);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:5}
+nav button{white-space:nowrap;border:0;font:inherit;font-weight:800;font-size:13px;color:var(--mute);background:none;padding:10px 18px;border-radius:99px}
+nav button.on{background:var(--fg);color:var(--bg)}
+section{display:none}section.on{display:block}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);background:var(--fg);color:var(--bg);font-weight:800;padding:10px 16px;border-radius:99px;transition:transform .25s;z-index:9;display:flex;gap:12px;align-items:center;max-width:92vw}.toast.on{transform:translate(-50%,0)}
+.toast button{border:0;background:var(--bg);color:var(--fg);font:inherit;font-weight:800;font-size:13px;padding:5px 10px;border-radius:99px}
+</style></head><body>
+<header><div class="eyebrow" id="upd">apply helper</div><h1 id="title">Job hunt</h1><div class="who" id="who"></div></header>
+<div class="card" id="prog"></div>
+<div class="card" id="filt"></div>
+<main><section id="s-next" class="on"></section><section id="s-list"></section><section id="s-me"></section></main>
+<nav id="nav"></nav><div class="toast" id="toast"></div>
+<script>
+/* Apply helper: goes through a job sheet one role at a time.
+   It only copies text and opens links. It never fills in or submits anything on any site.
+   Progress and profile are saved to the user's own Telegram CloudStorage (only they see it), with a local copy. */
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0b0b0f");tg.setBackgroundColor("#0b0b0f")}catch(e){}}
+const $=id=>document.getElementById(id),E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hap=(k,t)=>{try{tg&&tg.HapticFeedback&&(k==="n"?tg.HapticFeedback.notificationOccurred(t):tg.HapticFeedback.impactOccurred(t||"light"))}catch(e){}};
+const today=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+
+// ---- storage: Telegram CloudStorage (per user, follows them across devices) + localStorage
+const CS=tg&&tg.CloudStorage&&tg.isVersionAtLeast&&tg.isVersionAtLeast("6.9")&&tg.initData?tg.CloudStorage:null;
+const CH=3800,csP=(fn,...a)=>new Promise(r=>{try{CS[fn](...a,(e,v)=>r(e?null:v))}catch(e){r(null)}});
+async function cloudGet(k){if(!CS)return null;const n=+(await csP("getItem",k+"_n"))||0;if(!n)return null;
+ const keys=[...Array(n)].map((_,i)=>k+"_"+i),v=await csP("getItems",keys);if(!v)return null;
+ try{return JSON.parse(keys.map(x=>v[x]||"").join(""))}catch(e){return null}}
+const lastN={};
+async function cloudSet(k,obj){if(!CS)return;const s=JSON.stringify(obj),n=Math.max(1,Math.ceil(s.length/CH));
+ for(let i=0;i<n;i++)await csP("setItem",k+"_"+i,s.slice(i*CH,(i+1)*CH));
+ const old=lastN[k]||+(await csP("getItem",k+"_n"))||0;await csP("setItem",k+"_n",String(n));
+ if(old>n)await csP("removeItems",[...Array(old-n)].map((_,i)=>k+"_"+(n+i)));lastN[k]=n}
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem("jobs_"+k))}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem("jobs_"+k,JSON.stringify(v))}catch(e){}};
+async function load(k,def){const a=lsGet(k),b=await cloudGet(k);const pick=(!a||(b&&(b.u||0)>(a.u||0)))?b:a;return Object.assign({},def,pick||{})}
+const timers={};
+function save(k,obj){obj.u=Date.now();lsSet(k,obj);clearTimeout(timers[k]);timers[k]=setTimeout(()=>cloudSet(k,obj),700)}
+
+// ---- state
+let D,WHO,P,ST,PF,F,CUR=null,LASTPOS=0,LISTN=150,FOPEN=false;
+const STATUS=[["todo","To do"],["l","Later"],["a","Applied"],["s","Skipped"],["all","All"]];
+const SL={a:"Applied",l:"Later",s:"Skipped"};
+const stOf=j=>ST.s[j.id]||"";
+function defF(){const sel={};for(const[k]of P.filters){const h=(P.hide||{})[k];if(h){const vals=[...new Set(P.jobs.map(j=>j[k]))];sel[k]=vals.filter(v=>!h.includes(v))}else sel[k]=[]}return{status:"todo",sel,q:""}}
+function list(skip){const q=F.q.trim().toLowerCase();return P.jobs.filter(j=>{
+ const s=stOf(j);if(F.status==="todo"?s&&s!=="":F.status!=="all"&&s!==F.status)return false;
+ for(const[k]of P.filters)if(k!==skip&&F.sel[k]&&F.sel[k].length&&!F.sel[k].includes(j[k]))return false;
+ return !q||(j.co+" "+j.role+" "+(j.loc||"")).toLowerCase().includes(q)})}
+
+// ---- draft filling: swap [brackets] for the profile's answers
+function fill(t){let o=t;
+ for(const[ph,tpl]of Object.entries(P.combos||{})){let miss=false;const v=tpl.replace(/\{(\w+)\}/g,(_,k)=>{const x=(PF.v[k]||"").trim();if(!x)miss=true;return x});if(!miss)o=o.split(ph).join(v)}
+ for(const[k,,tags]of P.fields){const v=(PF.v[k]||"").trim();if(v&&tags)for(const ph of tags.split("|"))o=o.split(ph).join(v)}
+ return o}
+const gaps=t=>[...new Set(t.match(/\[[^\]]+\]/g)||[])];
+const draftOf=j=>ST.d[j.id]!=null?ST.d[j.id]:fill(j.draft);
+
+// ---- render
+function renderWho(){$("who").innerHTML=Object.entries(D.people).map(([k,p])=>`<button class="chip${k===WHO?" on":""}" data-w="${k}">${E(p.label)}</button>`).join("");
+ $("title").textContent=P.label+"'s hunt"}
+function renderProg(){const n=P.jobs.length,c={a:0,l:0,s:0};P.jobs.forEach(j=>{const s=stOf(j);if(s)c[s]++});const left=n-c.a-c.s;
+ const t=P.jobs.filter(j=>ST.t[j.id]===today()&&ST.s[j.id]==="a").length;
+ $("prog").innerHTML=`<div class="stats"><div><b style="color:var(--ok)">${c.a}</b><small>applied${t?` · ${t} today`:""}</small></div><div><b style="color:var(--later)">${c.l}</b><small>later</small></div><div><b>${left}</b><small>left of ${n}</small></div></div>
+ <div class="bar"><i style="width:${c.a/n*100}%;background:var(--ok)"></i><i style="width:${c.l/n*100}%;background:var(--later)"></i><i style="width:${c.s/n*100}%;background:#44444f"></i></div>`}
+function renderFilt(){const L=list(),on=P.filters.filter(([k])=>F.sel[k]&&F.sel[k].length).length+(F.q?1:0);
+ let h=`<button class="ftog" id="ftog">Filters <span>${L.length} match${on?` · ${on} on`:""} ${FOPEN?"▴":"▾"}</span></button>
+ <div class="fgrp"><div class="seg">${STATUS.map(([k,l])=>`<button class="chip${F.status===k?" on":""}" data-st="${k}">${l}</button>`).join("")}</div></div>`;
+ if(FOPEN){h+=`<div class="fgrp"><input id="q" placeholder="Search company or role" value="${E(F.q)}"></div>`;
+  for(const[k,label]of P.filters){const base=list(k),cnt={};base.forEach(j=>cnt[j[k]]=(cnt[j[k]]||0)+1);
+   const vals=[...new Set(P.jobs.map(j=>j[k]))].sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)||String(a).localeCompare(b)),sel=F.sel[k]||[];
+   h+=`<div class="fgrp"><label>${E(label)}</label><div class="seg"><button class="chip${sel.length?"":" on"}" data-fk="${k}" data-fall="1">All</button>${vals.map(v=>`<button class="chip${sel.includes(v)?" on":""}" data-fk="${k}" data-fv="${E(v)}">${E(v||"—")}<small>${cnt[v]||0}</small></button>`).join("")}</div></div>`}
+  h+=`<button class="btn ghost" id="freset">Reset filters</button>`}
+ $("filt").innerHTML=h;const q=$("q");if(q)q.oninput=e=>{F.q=e.target.value;saveF();renderLists(true)}}
+function renderNext(){const L=list();let i=L.findIndex(j=>j.id===CUR);if(i<0)i=Math.min(LASTPOS,L.length-1);
+ if(i<0){$("s-next").innerHTML=`<div class="card"><div class="empty">${F.status==="todo"?"Nothing left with these filters. Nice. Loosen the filters or look at Later.":"Nothing here with these filters."}</div></div>`;return}
+ const j=L[i];CUR=j.id;LASTPOS=i;const s=stOf(j),txt=draftOf(j),g=gaps(txt);
+ const tags=[j.fit,j.type,j.country&&j.country!==j.loc?j.country:null,j.loc,j.remote&&j.remote!==j.loc?j.remote:null,j.exp?j.exp+" asked":null,j.jp?"Japanese: "+j.jp:null,j.posted?"posted "+j.posted:null].filter(Boolean);
+ $("s-next").innerHTML=`<div class="card"><div class="pos"><span>${i+1} of ${L.length}</span><span>${s?SL[s]+(ST.t[j.id]?" "+ST.t[j.id].slice(5):""):"#"+j.id}</span></div>
+ <div class="co">${E(j.co)}</div><div class="role">${E(j.role)}</div>
+ <div class="tags">${tags.map(t=>`<span class="tag">${E(t)}</span>`).join("")}${j.rights_note?`<span class="tag warn">${E(j.rights_note)}</span>`:""}</div>
+ ${j.why?`<div class="why">${E(j.why)}</div>`:""}
+ <textarea id="draft">${E(txt)}</textarea>
+ <div class="gaps${g.length?"":" ok"}" id="gaps">${gapTxt(g)}</div>
+ <div class="row2"><button class="btn" id="copy">Copy note</button><button class="btn ghost" id="open">Open apply page ↗</button></div>
+ ${j.email?`<button class="btn ghost" id="cemail">Copy email: ${E(j.email)}</button>`:""}
+ ${ST.d[j.id]!=null?`<button class="btn ghost" id="reset" style="padding:10px">Undo my edits to this note</button>`:""}
+ <div class="st"><button class="a${s==="a"?" on":""}" data-mark="a">✓ Applied</button><button class="l${s==="l"?" on":""}" data-mark="l">Later</button><button class="s${s==="s"?" on":""}" data-mark="s">Skip</button></div>
+ <div class="navrow"><button id="prev">‹ Prev</button><button id="next">Next ›</button></div>
+ <div class="note">Nothing gets sent from here. Copy the note, open the page, apply there yourself, then tap Applied.</div></div>`;
+ $("draft").oninput=e=>{ST.d[j.id]=e.target.value;$("gaps").className="gaps"+(gaps(e.target.value).length?"":" ok");$("gaps").innerHTML=gapTxt(gaps(e.target.value));save(k("st"),ST)}}
+function gapTxt(g){return g.length?`Fill in before sending: ${g.map(E).join(" ")}${g.some(x=>PFtag(x))?" · add these once in Me":""}`:"All filled in ✓"}
+function PFtag(ph){return P.fields.some(f=>f[2]&&f[2].split("|").includes(ph))||Object.keys(P.combos||{}).includes(ph)}
+function renderList(){const L=list();$("s-list").innerHTML=`<div class="card"><h2>${L.length} roles</h2>${L.slice(0,LISTN).map(j=>`<div class="li" data-id="${j.id}"><span class="dot ${stOf(j)}"></span><div class="n"><b>${E(j.co)}</b><small>${E(j.role)}</small><small>${E([j.fit,j.type,j.country||j.remote].filter(Boolean).join(" · "))}</small></div></div>`).join("")||`<div class="empty">Nothing with these filters.</div>`}
+ ${L.length>LISTN?`<button class="btn ghost" id="more">Show more (${L.length-LISTN} left)</button>`:""}</div>`}
+function renderMe(){const ap=P.jobs.filter(j=>stOf(j)==="a").sort((a,b)=>(ST.t[b.id]||"").localeCompare(ST.t[a.id]||""));
+ $("s-me").innerHTML=`<div class="card f"><h2>Your details</h2><div class="note" style="margin-top:0">Fill these once. They go into every note where the [brackets] were. You can still edit each note before copying.</div>
+ ${P.fields.map(([key,label,,ex])=>`<label>${E(label)}</label><input data-pf="${key}" value="${E(PF.v[key]||"")}" placeholder="${E(ex?"e.g. "+ex:"")}">`).join("")}
+ <div class="note">Saved to your own Telegram account. Only you see it.</div></div>
+ <div class="card"><h2>Applied (${ap.length})</h2>${ap.map(j=>`<div class="li" data-id="${j.id}"><span class="dot a"></span><div class="n"><b>${E(j.co)}</b><small>${E(j.role)}</small></div><small>${E((ST.t[j.id]||"").slice(5))}</small></div>`).join("")||`<div class="empty">None yet.</div>`}
+ ${ap.length?`<button class="btn ghost" id="cap">Copy applied list</button>`:""}</div>`}
+function renderLists(keepFilt){if(!keepFilt)renderFilt();else{const t=$("ftog");if(t){const L=list(),on=P.filters.filter(([k])=>F.sel[k]&&F.sel[k].length).length+(F.q?1:0);t.querySelector("span").textContent=`${L.length} match${on?` · ${on} on`:""} ▴`}}
+ renderNext();renderList()}
+function renderAll(){renderWho();renderProg();renderLists();renderMe()}
+
+// ---- actions
+const k=x=>WHO+"_"+x;
+function saveF(){lsSet(k("f"),F)}
+function mark(code){const L=list(),i=L.findIndex(j=>j.id===CUR);if(i<0)return;const j=L[i],prev=[ST.s[j.id],ST.t[j.id]];
+ if(ST.s[j.id]===code){delete ST.s[j.id];delete ST.t[j.id]}else{ST.s[j.id]=code;if(code==="a")ST.t[j.id]=today();else delete ST.t[j.id]}
+ save(k("st"),ST);hap("n","success");
+ const L2=list(),still=L2.findIndex(x=>x.id===j.id);
+ if(ST.s[j.id]){const nx=still>=0?L2[still+1]:L2[i];CUR=nx?nx.id:null;LASTPOS=still>=0?still+1:i}
+ renderProg();renderLists();renderMe();scrollTo({top:$("s-next").offsetTop-20,behavior:"smooth"});
+ if(ST.s[j.id])toast(`${SL[code]}: ${j.co}`,()=>{if(prev[0])ST.s[j.id]=prev[0];else delete ST.s[j.id];if(prev[1])ST.t[j.id]=prev[1];else delete ST.t[j.id];save(k("st"),ST);CUR=j.id;renderProg();renderLists();renderMe()})}
+function step(d){const L=list(),i=L.findIndex(j=>j.id===CUR);const n=L[Math.max(0,Math.min(L.length-1,i+d))];if(n){CUR=n.id;renderNext();hap()}}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(_){}a.remove()}toast(msg);hap("n","success")}
+function openLink(u){if(!/^https?:\/\//i.test(u))return toast("No link for this one");if(tg&&tg.openLink)tg.openLink(u);else window.open(u,"_blank","noopener")}
+let tt;function toast(t,undo){const x=$("toast");x.innerHTML=E(t)+(undo?`<button id="undo">Undo</button>`:"");x.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>x.classList.remove("on"),undo?3500:1800);
+ if(undo)$("undo").onclick=()=>{undo();x.classList.remove("on")}}
+function goTab(s){if(FOPEN){FOPEN=false;renderFilt()}nav.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.s===s));document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x.id==="s-"+s));$("filt").style.display=s==="me"?"none":"";hap()}
+
+document.addEventListener("click",e=>{const t=e.target.closest("button,[data-id]");if(!t)return;
+ if(t.dataset.w&&t.dataset.w!==WHO)return switchWho(t.dataset.w);
+ if(t.id==="ftog"){FOPEN=!FOPEN;return renderFilt()}
+ if(t.dataset.st){F.status=t.dataset.st;CUR=null;LASTPOS=0;saveF();return renderLists()}
+ if(t.dataset.fk!=null){const key=t.dataset.fk,v=t.dataset.fv;let s=F.sel[key]||[];
+  s=t.dataset.fall?[]:s.includes(v)?s.filter(x=>x!==v):[...s,v];F.sel[key]=s;CUR=null;LASTPOS=0;saveF();return renderLists()}
+ if(t.id==="freset"){F=defF();CUR=null;LASTPOS=0;saveF();return renderLists()}
+ if(t.dataset.mark)return mark(t.dataset.mark);
+ if(t.id==="prev")return step(-1);if(t.id==="next")return step(1);
+ const j=P.jobs.find(x=>x.id===CUR);
+ if(t.id==="copy"&&j){const v=$("draft").value,g=gaps(v);return copy(v,g.length?`Copied. ${g.length} gap${g.length>1?"s":""} still to fill`:"Copied. Paste it in the application")}
+ if(t.id==="open"&&j)return openLink(j.link);
+ if(t.id==="cemail"&&j)return copy(j.email,"Email copied");
+ if(t.id==="reset"&&j){delete ST.d[j.id];save(k("st"),ST);return renderNext()}
+ if(t.id==="more"){LISTN+=150;return renderList()}
+ if(t.id==="cap"){const ap=P.jobs.filter(x=>stOf(x)==="a").sort((a,b)=>(ST.t[a.id]||"").localeCompare(ST.t[b.id]||""));return copy(ap.map(x=>`${ST.t[x.id]||""}  ${x.co} · ${x.role}`).join("\n"),"Applied list copied")}
+ if(t.dataset.id){CUR=+t.dataset.id;if(t.closest("#s-me")){F.status="all";saveF();renderFilt()}renderNext();goTab("next");scrollTo({top:$("s-next").offsetTop-20})}});
+document.addEventListener("input",e=>{const key=e.target.dataset&&e.target.dataset.pf;if(!key)return;PF.v[key]=e.target.value;save(k("pf"),PF);renderNext()});
+
+async function switchWho(w){WHO=w;P=D.people[w];lsSet("who",w);
+ F=Object.assign(defF(),lsGet(k("f"))||{});CUR=null;LASTPOS=0;LISTN=150;
+ ST=await load(k("st"),{s:{},t:{},d:{}});PF=await load(k("pf"),{v:{}});
+ renderAll()}
+const TABS=[["next","One by one"],["list","List"],["me","Me"]],nav=$("nav");
+nav.innerHTML=TABS.map((t,i)=>`<button data-s="${t[0]}"${i?"":' class="on"'}>${t[1]}</button>`).join("");
+nav.onclick=e=>{const b=e.target.closest("button");if(b)goTab(b.dataset.s)};
+
+(window.JOBS_DATA?Promise.resolve(window.JOBS_DATA):bobData("jobs")).then(d=>{D=d||{};
+ const ppl=Object.keys(D.people||{});if(!ppl.length){$("s-next").innerHTML=`<div class="card"><div class="empty">No job lists yet. Ask Bob.</div></div>`;return}
+ if(D.updated)$("upd").textContent="apply helper · updated "+new Date(D.updated).toLocaleString("en-SG",{timeZone:"Asia/Singapore",day:"numeric",month:"short"});
+ const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,fn=(u&&u.first_name||"").toLowerCase();
+ const mine=ppl.find(p=>fn&&fn.startsWith(D.people[p].label.toLowerCase()));
+ switchWho(mine||(ppl.includes(lsGet("who"))?lsGet("who"):ppl[0]))});
+</script></body></html>
