@@ -19,9 +19,12 @@ const APPS = {
   ns:   { file: "ns.json",   group: -1006075062796 }, // ns chiggers trip splitter
   dash: { file: "dash.json", group: null },           // Eli's dashboard
 };
-const MAX_AGE = 7 * 86400;      // initData older than this is refused
+const MAX_AGE = 86400;          // initData older than 1 day is refused (limits replay of a leaked login)
+const MAX_SKEW = 300;           // and so is initData dated more than 5 minutes in the future
 const MEMBER_TTL = 10 * 60e3;   // cache getChatMember answers for 10 minutes
 const members = new Map();      // `${group}:${user}` -> {ok, at}
+const LOG_GAP = 10 * 60e3;      // log a refused user at most once per 10 minutes (per Worker instance)
+const refusedLogged = new Map(); // user id -> last logged time
 
 export default {
   async fetch(req, env, ctx) {
@@ -43,8 +46,17 @@ export default {
     if (kind === "data" && !cfg) return json({ error: "not_found" }, 404);
 
     const user = await verifyInitData(await req.text(), env.BOT_TOKEN);
-    const log = (allowed, why) => ctx.waitUntil(logOpen(env, { app: via, user, allowed, why }).catch(() => {}));
-    if (!user) { log(false, "no_telegram"); return json({ error: "private", why: "Open this from Telegram." }, 401); }
+    const log = (allowed, why) => {
+      if (!allowed) { // refused opens can be repeated by anyone with a Telegram login: don't let them flood the NAS log
+        const last = refusedLogged.get(user.id) || 0;
+        if (Date.now() - last < LOG_GAP) return;
+        refusedLogged.set(user.id, Date.now());
+        if (refusedLogged.size > 5000) refusedLogged.clear();
+      }
+      ctx.waitUntil(logOpen(env, { app: via, user, allowed, why }).catch(() => {}));
+    };
+    // No valid Telegram login: refuse without touching the NAS (anyone on the internet can send these).
+    if (!user) return json({ error: "private", why: "Open this from Telegram." }, 401);
 
     if (kind === "opens") {
       if (user.id !== OWNER) return json({ error: "private" }, 403);
@@ -78,7 +90,7 @@ async function verifyInitData(raw, botToken) {
   const sig = hex(await crypto.subtle.sign("HMAC", k2, enc.encode(dcs)));
   if (!safeEq(sig, hash.toLowerCase())) return null;
   const age = Date.now() / 1000 - Number(p.get("auth_date") || 0);
-  if (!(age < MAX_AGE)) return null;
+  if (!(age < MAX_AGE && age > -MAX_SKEW)) return null;
   try { const u = JSON.parse(p.get("user") || "null"); return u && u.id ? u : null; } catch { return null; }
 }
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
