@@ -19,6 +19,11 @@ h1{margin:0;font-weight:600;font-size:28px;letter-spacing:-.02em;line-height:32p
 .who{display:inline-flex;gap:4px;margin-top:12px;padding:4px;border-radius:99px;background:rgba(255,255,255,.3);box-shadow:var(--well)}
 .who .chip{border:0;box-shadow:none;background:transparent;padding:7px 18px}
 .who .chip.on{background:#fff;color:var(--num);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.srcbar{display:flex;gap:3px;padding:4px;border-radius:18px;background:rgba(255,255,255,.3);box-shadow:var(--well);margin-bottom:14px}
+.srcbar button{flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;line-height:1.2;padding:8px 6px;border-radius:14px;white-space:nowrap}
+.srcbar button small{display:block;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:1px}
+.srcbar button.on{background:#fff;color:var(--num);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}.srcbar button.on small{color:var(--num);opacity:.7;font-weight:400}
+.srcbar button.t-ea.on{color:var(--ok)}.srcbar button.t-ea.on small{color:var(--ok)}
 .chip{border:0;background:rgba(255,255,255,.45);color:var(--ink);font:inherit;font-size:13px;padding:6px 12px;border-radius:99px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05)}
 .chip.on{background:var(--num);color:#fff;font-weight:600;box-shadow:0 1px 3px rgba(4,44,236,.3)}
 .chip small{opacity:.55;margin-left:4px;font-variant-numeric:tabular-nums}
@@ -47,6 +52,8 @@ textarea{min-height:210px;resize:vertical;line-height:1.5;font-size:15px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .tag{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(4,44,236,.08);color:var(--num)}
 .tag.v{background:rgba(139,92,246,.12);color:#6d3fe0}.tag.g{background:rgba(16,150,110,.11);color:#0a7a57}.tag.o{background:rgba(217,100,0,.1);color:var(--orange)}.tag.p{background:rgba(219,39,119,.1);color:#c0216a}.tag.m{background:rgba(20,20,20,.05);color:var(--mute)}
+.tag.ea{background:var(--ok);color:#fff;font-weight:600}.tag.lk{background:rgba(10,102,194,.1);color:#0a66c2}
+.badge.ea{background:rgba(10,154,106,.12);color:var(--ok);margin-right:-6px}
 .tag.warn{background:rgba(214,26,44,.09);color:var(--red)}
 .why{color:var(--mute);font-size:14px;margin-bottom:12px}
 .jd{margin:0 0 12px;border-radius:16px;background:rgba(255,255,255,.3);box-shadow:var(--glass)}
@@ -124,8 +131,13 @@ let D,WHO,P,ST,PF,F,CUR=null,LASTPOS=0,LISTN=150,NEXTN=150,FOPEN=false,JDOPEN=ls
 const STATUS=[["todo","To do"],["l","Later"],["a","Applied"],["s","Skipped"],["all","All"]];
 const SL={a:"Applied",l:"Later",s:"Skipped"};
 const stOf=j=>ST.s[j.id]||"";
-function defF(){const sel={};for(const[k]of P.filters){const h=(P.hide||{})[k];if(h){const vals=[...new Set(P.jobs.map(j=>j[k]))];sel[k]=vals.filter(v=>!h.includes(v))}else sel[k]=[]}return{status:"todo",sel,q:""}}
-function list(skip){const q=F.q.trim().toLowerCase();return P.jobs.filter(j=>{
+// where a role was found: cp = company career page / job board, li = LinkedIn, ea = LinkedIn Easy Apply (also counts as LinkedIn)
+const srcOf=j=>/linkedin/i.test(j.src||"")?(/easy/i.test(j.src)?"ea":"li"):"cp";
+const SRC=[["all","All"],["cp","Career pages"],["li","LinkedIn"],["ea","Easy Apply"]];
+const inTab=(j,t)=>{const s=srcOf(j);return t==="all"||(t==="cp"?s==="cp":t==="li"?s!=="cp":s==="ea")};
+function defF(){const sel={};for(const[k]of P.filters){const h=(P.hide||{})[k];if(h){const vals=[...new Set(P.jobs.map(j=>j[k]))];sel[k]=vals.filter(v=>!h.includes(v))}else sel[k]=[]}return{status:"todo",tab:"all",sel,q:""}}
+function list(skip,tab){const q=F.q.trim().toLowerCase(),T=tab||F.tab||"all";return P.jobs.filter(j=>{
+ if(!inTab(j,T))return false;
  const s=stOf(j);if(F.status==="todo"?s&&s!=="":F.status!=="all"&&s!==F.status)return false;
  for(const[k]of P.filters)if(k!==skip&&F.sel[k]&&F.sel[k].length&&!F.sel[k].includes(j[k]))return false;
  return !q||(j.co+" "+j.role+" "+(j.loc||"")).toLowerCase().includes(q)})}
@@ -146,7 +158,9 @@ function renderProg(){const n=P.jobs.length,c={a:0,l:0,s:0};P.jobs.forEach(j=>{c
  $("prog").innerHTML=`<div class="stats"><div><b style="color:var(--ok)">${c.a}</b><small>applied${t?` · ${t} today`:""}</small></div><div><b style="color:var(--orange)">${c.l}</b><small>later</small></div><div><b>${left}</b><small>left of ${n}</small></div></div>
  <div class="bar"><i style="width:${c.a/n*100}%;background:var(--ok)"></i><i style="width:${c.l/n*100}%;background:var(--later)"></i><i style="width:${c.s/n*100}%;background:var(--grey);opacity:.5"></i></div>`}
 function renderFilt(){const L=list(),on=P.filters.filter(([k])=>F.sel[k]&&F.sel[k].length).length+(F.q?1:0);
- let h=`<button class="ftog" id="ftog">Filters <span>${L.length} match${on?` · ${on} on`:""} ${FOPEN?"▴":"▾"}</span></button>
+ const hasLI=P.jobs.some(j=>srcOf(j)!=="cp");
+ let h=hasLI?`<div class="srcbar">${SRC.map(([t,l])=>`<button class="t-${t}${(F.tab||"all")===t?" on":""}" data-tab="${t}">${l}<small>${list(null,t).length}</small></button>`).join("")}</div>`:"";
+ h+=`<button class="ftog" id="ftog">Filters <span>${L.length} match${on?` · ${on} on`:""} ${FOPEN?"▴":"▾"}</span></button>
  <div class="fgrp"><div class="seg">${STATUS.map(([k,l])=>`<button class="chip${F.status===k?" on":""}" data-st="${k}">${l}</button>`).join("")}</div></div>`;
  if(FOPEN){h+=`<div class="fgrp"><input id="q" placeholder="Search company or role" value="${E(F.q)}"></div>`;
   for(const[k,label]of P.filters){const base=list(k),cnt={};base.forEach(j=>cnt[j[k]]=(cnt[j[k]]||0)+1);
@@ -158,6 +172,7 @@ function renderNext(){const L=list();let i=L.findIndex(j=>j.id===CUR);if(i<0)i=M
  if(i<0){$("s-next").innerHTML=`<div class="card"><div class="empty">${F.status==="todo"?"Nothing left with these filters. Nice. Loosen the filters or look at Later.":"Nothing here with these filters."}</div></div>`;return}
  const j=L[i];CUR=j.id;LASTPOS=i;const s=stOf(j),txt=draftOf(j),g=gaps(txt);
  const tags=[[j.fit,"v"],[j.type,"b"],[j.country&&j.country!==j.loc?j.country:null,"g"],[j.loc,"g"],[j.remote&&j.remote!==j.loc?j.remote:null,"g"],[j.exp?j.exp+" asked":null,"o"],[j.jp?"Japanese: "+j.jp:null,"p"],[j.posted?"posted "+j.posted:null,"m"]].filter(t=>t[0]);
+ const sc=srcOf(j);if(sc!=="cp")tags.unshift(sc==="ea"?["Easy Apply","ea"]:["LinkedIn","lk"]);
  $("s-next").innerHTML=`<div class="card"><div class="pos"><span>${i+1} of ${L.length}</span><span>${s?SL[s]+(ST.t[j.id]?" "+ST.t[j.id].slice(5):""):"#"+j.id}</span></div>
  <div class="co">${E(j.co)}</div><div class="role">${E(j.role)}</div>
  <div class="tags">${tags.map(([t,c])=>`<span class="tag ${c}">${E(t)}</span>`).join("")}${j.rights_note?`<span class="tag warn">${E(j.rights_note)}</span>`:""}</div>
@@ -183,11 +198,11 @@ function jdHtml(jd){if(!jd||!jd.text)return"";let h="",ul=false;const endUl=()=>
 const BL={"":"To do",a:"Applied",l:"Later",s:"Skipped"};
 function allList(L,cur){const ci=L.findIndex(x=>x.id===cur),n=Math.max(NEXTN,ci+1);
  return `<div class="card" id="all"><div class="allh"><h2>All ${L.length} role${L.length===1?"":"s"} in this view</h2><span>tap to open</span></div>${L.slice(0,n).map((x,i)=>{const s=stOf(x);
- return `<div class="li${x.id===cur?" cur":""}" data-id="${x.id}"><span class="ix">${i+1}</span><div class="n"><b>${E(x.co)}</b><small>${E(x.role)}</small></div><span class="badge ${s}">${BL[s]}</span></div>`}).join("")}
+ return `<div class="li${x.id===cur?" cur":""}" data-id="${x.id}"><span class="ix">${i+1}</span><div class="n"><b>${E(x.co)}</b><small>${E(x.role)}</small></div>${srcOf(x)==="ea"?`<span class="badge ea">Easy Apply</span>`:""}<span class="badge ${s}">${BL[s]}</span></div>`}).join("")}
  ${L.length>n?`<button class="btn ghost" id="more2">Show more (${L.length-n} left)</button>`:""}</div>`}
 function gapTxt(g){return g.length?`Fill in before sending: ${g.map(E).join(" ")}${g.some(x=>PFtag(x))?" · add these once in Me":""}`:"All filled in ✓"}
 function PFtag(ph){return P.fields.some(f=>f[2]&&f[2].split("|").includes(ph))||Object.keys(P.combos||{}).includes(ph)}
-function renderList(){const L=list();$("s-list").innerHTML=`<div class="card"><h2>${L.length} roles</h2>${L.slice(0,LISTN).map(j=>`<div class="li" data-id="${j.id}"><span class="dot ${stOf(j)}"></span><div class="n"><b>${E(j.co)}</b><small>${E(j.role)}</small><small>${E([j.fit,j.type,j.country||j.remote].filter(Boolean).join(" · "))}</small></div></div>`).join("")||`<div class="empty">Nothing with these filters.</div>`}
+function renderList(){const L=list();$("s-list").innerHTML=`<div class="card"><h2>${L.length} roles</h2>${L.slice(0,LISTN).map(j=>`<div class="li" data-id="${j.id}"><span class="dot ${stOf(j)}"></span><div class="n"><b>${E(j.co)}</b><small>${E(j.role)}</small><small>${E([srcOf(j)==="ea"?"Easy Apply":srcOf(j)==="li"?"LinkedIn":"",j.fit,j.type,j.country||j.remote].filter(Boolean).join(" · "))}</small></div></div>`).join("")||`<div class="empty">Nothing with these filters.</div>`}
  ${L.length>LISTN?`<button class="btn ghost" id="more">Show more (${L.length-LISTN} left)</button>`:""}</div>`}
 function renderMe(){const ap=P.jobs.filter(j=>stOf(j)==="a").sort((a,b)=>(ST.t[b.id]||"").localeCompare(ST.t[a.id]||""));
  $("s-me").innerHTML=`<div class="card f"><h2>Your details</h2><div class="note" style="margin-top:0">Fill these once. They go into every note where the [brackets] were. You can still edit each note before copying.</div>
@@ -219,6 +234,7 @@ function goTab(s){if(FOPEN){FOPEN=false;renderFilt()}nav.querySelectorAll("butto
 document.addEventListener("click",e=>{const t=e.target.closest("button,[data-id]");if(!t)return;
  if(t.dataset.w&&t.dataset.w!==WHO)return switchWho(t.dataset.w);
  if(t.id==="ftog"){FOPEN=!FOPEN;return renderFilt()}
+ if(t.dataset.tab){F.tab=t.dataset.tab;CUR=null;LASTPOS=0;saveF();hap();return renderLists()}
  if(t.dataset.st){F.status=t.dataset.st;CUR=null;LASTPOS=0;saveF();return renderLists()}
  if(t.dataset.fk!=null){const key=t.dataset.fk,v=t.dataset.fv;let s=F.sel[key]||[];
   s=t.dataset.fall?[]:s.includes(v)?s.filter(x=>x!==v):[...s,v];F.sel[key]=s;CUR=null;LASTPOS=0;saveF();return renderLists()}
@@ -237,6 +253,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-id]
 document.addEventListener("input",e=>{const key=e.target.dataset&&e.target.dataset.pf;if(!key)return;PF.v[key]=e.target.value;save(k("pf"),PF);renderNext()});
 
 async function switchWho(w){WHO=w;P=D.people[w];lsSet("who",w);
+ P.filters=(P.filters||[]).filter(f=>f[0]!=="src");// "Found on" is now the source tabs
  F=Object.assign(defF(),lsGet(k("f"))||{});CUR=null;LASTPOS=0;LISTN=150;NEXTN=150;
  ST=await load(k("st"),{s:{},t:{},d:{}});PF=await load(k("pf"),{v:{}});
  renderAll()}
