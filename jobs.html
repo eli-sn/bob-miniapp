@@ -134,7 +134,9 @@ const stOf=j=>ST.s[j.id]||"";
 // where a role was found: cp = company career page / job board, li = LinkedIn, ea = LinkedIn Easy Apply (also counts as LinkedIn)
 const srcOf=j=>/linkedin/i.test(j.src||"")?(/easy/i.test(j.src)?"ea":"li"):"cp";
 const SRC=[["all","All"],["cp","Career pages"],["li","LinkedIn"],["ea","Easy Apply"]];
-const inTab=(j,t)=>{const s=srcOf(j);return t==="all"||(t==="cp"?s==="cp":t==="li"?s!=="cp":s==="ea")};
+// roles the daily refresh added in the last 3 days (job.added = "YYYY-MM-DD")
+const isNew=j=>!!j.added&&(Date.now()-Date.parse(j.added+"T00:00:00+08:00"))<3*864e5;
+const inTab=(j,t)=>{if(t==="new")return isNew(j);const s=srcOf(j);return t==="all"||(t==="cp"?s==="cp":t==="li"?s!=="cp":s==="ea")};
 function defF(){const sel={};for(const[k]of P.filters){const h=(P.hide||{})[k];if(h){const vals=[...new Set(P.jobs.map(j=>j[k]))];sel[k]=vals.filter(v=>!h.includes(v))}else sel[k]=[]}return{status:"todo",tab:"all",sel,q:""}}
 function list(skip,tab){const q=F.q.trim().toLowerCase(),T=tab||F.tab||"all";return P.jobs.filter(j=>{
  if(!inTab(j,T))return false;
@@ -158,8 +160,9 @@ function renderProg(){const n=P.jobs.length,c={a:0,l:0,s:0};P.jobs.forEach(j=>{c
  $("prog").innerHTML=`<div class="stats"><div><b style="color:var(--ok)">${c.a}</b><small>applied${t?` · ${t} today`:""}</small></div><div><b style="color:var(--orange)">${c.l}</b><small>later</small></div><div><b>${left}</b><small>left of ${n}</small></div></div>
  <div class="bar"><i style="width:${c.a/n*100}%;background:var(--ok)"></i><i style="width:${c.l/n*100}%;background:var(--later)"></i><i style="width:${c.s/n*100}%;background:var(--grey);opacity:.5"></i></div>`}
 function renderFilt(){const L=list(),on=P.filters.filter(([k])=>F.sel[k]&&F.sel[k].length).length+(F.q?1:0);
- const hasLI=P.jobs.some(j=>srcOf(j)!=="cp");
- let h=hasLI?`<div class="srcbar">${SRC.map(([t,l])=>`<button class="t-${t}${(F.tab||"all")===t?" on":""}" data-tab="${t}">${l}<small>${list(null,t).length}</small></button>`).join("")}</div>`:"";
+ const hasLI=P.jobs.some(j=>srcOf(j)!=="cp"),hasNew=P.jobs.some(isNew),STABS=hasNew?[SRC[0],["new","New"],...SRC.slice(1)]:SRC;
+ if(F.tab==="new"&&!hasNew)F.tab="all";
+ let h=hasLI||hasNew?`<div class="srcbar">${STABS.map(([t,l])=>`<button class="t-${t}${(F.tab||"all")===t?" on":""}" data-tab="${t}">${l}<small>${list(null,t).length}</small></button>`).join("")}</div>`:"";
  h+=`<button class="ftog" id="ftog">Filters <span>${L.length} match${on?` · ${on} on`:""} ${FOPEN?"▴":"▾"}</span></button>
  <div class="fgrp"><div class="seg">${STATUS.map(([k,l])=>`<button class="chip${F.status===k?" on":""}" data-st="${k}">${l}</button>`).join("")}</div></div>`;
  if(FOPEN){h+=`<div class="fgrp"><input id="q" placeholder="Search company or role" value="${E(F.q)}"></div>`;
@@ -173,6 +176,7 @@ function renderNext(){const L=list();let i=L.findIndex(j=>j.id===CUR);if(i<0)i=M
  const j=L[i];CUR=j.id;LASTPOS=i;const s=stOf(j),txt=draftOf(j),g=gaps(txt);
  const tags=[[j.fit,"v"],[j.type,"b"],[j.country&&j.country!==j.loc?j.country:null,"g"],[j.loc,"g"],[j.remote&&j.remote!==j.loc?j.remote:null,"g"],[j.exp?j.exp+" asked":null,"o"],[j.jp?"Japanese: "+j.jp:null,"p"],[j.posted?"posted "+j.posted:null,"m"]].filter(t=>t[0]);
  const sc=srcOf(j);if(sc!=="cp")tags.unshift(sc==="ea"?["Easy Apply","ea"]:["LinkedIn","lk"]);
+ if(isNew(j))tags.unshift(["New "+j.added.slice(5),"ea"]);
  $("s-next").innerHTML=`<div class="card"><div class="pos"><span>${i+1} of ${L.length}</span><span>${s?SL[s]+(ST.t[j.id]?" "+ST.t[j.id].slice(5):""):"#"+j.id}</span></div>
  <div class="co">${E(j.co)}</div><div class="role">${E(j.role)}</div>
  <div class="tags">${tags.map(([t,c])=>`<span class="tag ${c}">${E(t)}</span>`).join("")}${j.rights_note?`<span class="tag warn">${E(j.rights_note)}</span>`:""}</div>
