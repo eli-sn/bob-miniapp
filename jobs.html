@@ -6,7 +6,7 @@
    System fonts only, the Reverse typefaces are licensed. */
 :root{--bg-top:#f7f7f8;--bg-bot:#eceef1;--ink:#141414;--mute:#4f5361;--num:#042cec;--grey:#7d8494;
 --ask1:#3d66ff;--ask2:#2647c2;--ask3:#15225e;--ask4:#080b18;--ask5:#030407;--ask-text:rgba(242,244,250,.76);
---red:#d61a2c;--orange:#d96400;--ok:var(--num);--later:var(--orange);--rad:24px;--lip:.5px;
+--red:#d61a2c;--orange:#d96400;--ok:#0a9a6a;--later:var(--orange);--rad:24px;--lip:.5px;
 --well:inset 0 1.3px 2px rgba(0,0,0,.16),inset 0 -0.5px 0 #fff;--glass:inset 0 0 0 var(--lip) rgba(255,255,255,.95),0 0 0 var(--lip) rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
@@ -46,23 +46,24 @@ textarea{min-height:210px;resize:vertical;line-height:1.5;font-size:15px}
 .role{font-size:16px;margin-top:4px;color:var(--ink)}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .tag{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(4,44,236,.08);color:var(--num)}
+.tag.v{background:rgba(139,92,246,.12);color:#6d3fe0}.tag.g{background:rgba(16,150,110,.11);color:#0a7a57}.tag.o{background:rgba(217,100,0,.1);color:var(--orange)}.tag.p{background:rgba(219,39,119,.1);color:#c0216a}.tag.m{background:rgba(20,20,20,.05);color:var(--mute)}
 .tag.warn{background:rgba(214,26,44,.09);color:var(--red)}
 .why{color:var(--mute);font-size:14px;margin-bottom:12px}
-.gaps{font-size:13px;margin-top:8px;color:var(--orange)}.gaps.ok{color:var(--num)}
+.gaps{font-size:13px;margin-top:8px;color:var(--orange)}.gaps.ok{color:var(--ok)}
 .btn{display:block;width:100%;border:0;font:inherit;font-weight:600;font-size:15px;padding:15px;border-radius:16px;margin-top:10px;text-align:center;text-decoration:none;color:#fff;
 background:radial-gradient(140% 120% at 50% 120%,var(--ask1),var(--ask2) 35%,var(--ask3) 70%,var(--ask4));box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 10px 22px -12px rgba(4,20,120,.6)}
 .btn.ghost{background:rgba(255,255,255,.5);color:var(--ink);box-shadow:var(--glass)}
-.row2{display:flex;gap:8px}.row2>*{flex:1}
+.row2{display:flex;gap:8px}.row2>*{flex:1}.row2 .btn{padding:15px 8px;white-space:nowrap}
 .st{display:flex;gap:4px;margin-top:14px;padding:4px;border-radius:18px;background:rgba(255,255,255,.3);box-shadow:var(--well)}
 .st button{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:12px 6px;border-radius:14px}
-.st .a{color:var(--num);font-weight:600}.st .a.on{background:var(--num);color:#fff;box-shadow:0 2px 6px rgba(4,44,236,.35)}
+.st .a{color:var(--ok);font-weight:600}.st .a.on{background:var(--ok);color:#fff;box-shadow:0 2px 6px rgba(10,154,106,.35)}
 .st .l{color:var(--orange)}.st .l.on{background:#fff;color:var(--orange);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .st .s{color:var(--mute)}.st .s.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .navrow{display:flex;justify-content:space-between;margin-top:10px}.navrow button{background:none;border:0;color:var(--num);font:inherit;padding:8px 4px}
 .note{color:var(--mute);font-size:13px;margin-top:10px}
 .empty{color:var(--mute);font-size:14px;padding:6px 0}
 .li{display:flex;align-items:center;gap:12px;padding:11px 0;box-shadow:0 -0.5px 0 rgba(20,20,20,.12)}.li:first-of-type{box-shadow:none}
-.dot{flex:0 0 10px;height:10px;border-radius:50%;background:rgba(255,255,255,.5);box-shadow:inset 0 1px 2px rgba(0,0,0,.2)}.dot.a{background:var(--num);box-shadow:none}.dot.l{background:var(--orange);box-shadow:none}.dot.s{background:var(--grey);opacity:.45;box-shadow:none}
+.dot{flex:0 0 10px;height:10px;border-radius:50%;background:rgba(255,255,255,.5);box-shadow:inset 0 1px 2px rgba(0,0,0,.2)}.dot.a{background:var(--ok);box-shadow:none}.dot.l{background:var(--orange);box-shadow:none}.dot.s{background:var(--grey);opacity:.45;box-shadow:none}
 .li .n{flex:1;min-width:0}.li b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .f label{display:block;font-size:12px;color:var(--mute);margin:14px 0 6px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:99px;z-index:5;
@@ -129,7 +130,7 @@ function renderWho(){$("who").innerHTML=Object.entries(D.people).map(([k,p])=>`<
  $("title").textContent=P.label+"'s hunt"}
 function renderProg(){const n=P.jobs.length,c={a:0,l:0,s:0};P.jobs.forEach(j=>{const s=stOf(j);if(s)c[s]++});const left=n-c.a-c.s;
  const t=P.jobs.filter(j=>ST.t[j.id]===today()&&ST.s[j.id]==="a").length;
- $("prog").innerHTML=`<div class="stats"><div><b style="color:var(--num)">${c.a}</b><small>applied${t?` · ${t} today`:""}</small></div><div><b style="color:var(--orange)">${c.l}</b><small>later</small></div><div><b>${left}</b><small>left of ${n}</small></div></div>
+ $("prog").innerHTML=`<div class="stats"><div><b style="color:var(--ok)">${c.a}</b><small>applied${t?` · ${t} today`:""}</small></div><div><b style="color:var(--orange)">${c.l}</b><small>later</small></div><div><b>${left}</b><small>left of ${n}</small></div></div>
  <div class="bar"><i style="width:${c.a/n*100}%;background:var(--ok)"></i><i style="width:${c.l/n*100}%;background:var(--later)"></i><i style="width:${c.s/n*100}%;background:var(--grey);opacity:.5"></i></div>`}
 function renderFilt(){const L=list(),on=P.filters.filter(([k])=>F.sel[k]&&F.sel[k].length).length+(F.q?1:0);
  let h=`<button class="ftog" id="ftog">Filters <span>${L.length} match${on?` · ${on} on`:""} ${FOPEN?"▴":"▾"}</span></button>
@@ -143,10 +144,10 @@ function renderFilt(){const L=list(),on=P.filters.filter(([k])=>F.sel[k]&&F.sel[
 function renderNext(){const L=list();let i=L.findIndex(j=>j.id===CUR);if(i<0)i=Math.min(LASTPOS,L.length-1);
  if(i<0){$("s-next").innerHTML=`<div class="card"><div class="empty">${F.status==="todo"?"Nothing left with these filters. Nice. Loosen the filters or look at Later.":"Nothing here with these filters."}</div></div>`;return}
  const j=L[i];CUR=j.id;LASTPOS=i;const s=stOf(j),txt=draftOf(j),g=gaps(txt);
- const tags=[j.fit,j.type,j.country&&j.country!==j.loc?j.country:null,j.loc,j.remote&&j.remote!==j.loc?j.remote:null,j.exp?j.exp+" asked":null,j.jp?"Japanese: "+j.jp:null,j.posted?"posted "+j.posted:null].filter(Boolean);
+ const tags=[[j.fit,"v"],[j.type,"b"],[j.country&&j.country!==j.loc?j.country:null,"g"],[j.loc,"g"],[j.remote&&j.remote!==j.loc?j.remote:null,"g"],[j.exp?j.exp+" asked":null,"o"],[j.jp?"Japanese: "+j.jp:null,"p"],[j.posted?"posted "+j.posted:null,"m"]].filter(t=>t[0]);
  $("s-next").innerHTML=`<div class="card"><div class="pos"><span>${i+1} of ${L.length}</span><span>${s?SL[s]+(ST.t[j.id]?" "+ST.t[j.id].slice(5):""):"#"+j.id}</span></div>
  <div class="co">${E(j.co)}</div><div class="role">${E(j.role)}</div>
- <div class="tags">${tags.map(t=>`<span class="tag">${E(t)}</span>`).join("")}${j.rights_note?`<span class="tag warn">${E(j.rights_note)}</span>`:""}</div>
+ <div class="tags">${tags.map(([t,c])=>`<span class="tag ${c}">${E(t)}</span>`).join("")}${j.rights_note?`<span class="tag warn">${E(j.rights_note)}</span>`:""}</div>
  ${j.why?`<div class="why">${E(j.why)}</div>`:""}
  <textarea id="draft">${E(txt)}</textarea>
  <div class="gaps${g.length?"":" ok"}" id="gaps">${gapTxt(g)}</div>
