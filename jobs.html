@@ -65,6 +65,11 @@ background:radial-gradient(140% 120% at 50% 120%,var(--ask1),var(--ask2) 35%,var
 .li{display:flex;align-items:center;gap:12px;padding:11px 0;box-shadow:0 -0.5px 0 rgba(20,20,20,.12)}.li:first-of-type{box-shadow:none}
 .dot{flex:0 0 10px;height:10px;border-radius:50%;background:rgba(255,255,255,.5);box-shadow:inset 0 1px 2px rgba(0,0,0,.2)}.dot.a{background:var(--ok);box-shadow:none}.dot.l{background:var(--orange);box-shadow:none}.dot.s{background:var(--grey);opacity:.45;box-shadow:none}
 .li .n{flex:1;min-width:0}.li b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{flex:0 0 auto;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:rgba(4,44,236,.08);color:var(--num)}
+.badge.a{background:rgba(10,154,106,.12);color:var(--ok)}.badge.l{background:rgba(217,100,0,.11);color:var(--orange)}.badge.s{background:rgba(20,20,20,.06);color:var(--mute)}
+.li .ix{flex:0 0 26px;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.li.cur{margin:0 -12px;padding:11px 12px;border-radius:14px;background:rgba(4,44,236,.07);box-shadow:inset 0 0 0 .5px rgba(4,44,236,.25)}.li.cur+.li{box-shadow:none}.li.cur b{color:var(--num)}
+.allh{display:flex;justify-content:space-between;align-items:baseline}.allh span{color:var(--mute);font-size:12px}
 .f label{display:block;font-size:12px;color:var(--mute);margin:14px 0 6px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:99px;z-index:5;
 background:rgba(247,247,248,.7);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);
@@ -107,7 +112,7 @@ const timers={};
 function save(k,obj){obj.u=Date.now();lsSet(k,obj);clearTimeout(timers[k]);timers[k]=setTimeout(()=>cloudSet(k,obj),700)}
 
 // ---- state
-let D,WHO,P,ST,PF,F,CUR=null,LASTPOS=0,LISTN=150,FOPEN=false;
+let D,WHO,P,ST,PF,F,CUR=null,LASTPOS=0,LISTN=150,NEXTN=150,FOPEN=false;
 const STATUS=[["todo","To do"],["l","Later"],["a","Applied"],["s","Skipped"],["all","All"]];
 const SL={a:"Applied",l:"Later",s:"Skipped"};
 const stOf=j=>ST.s[j.id]||"";
@@ -156,8 +161,14 @@ function renderNext(){const L=list();let i=L.findIndex(j=>j.id===CUR);if(i<0)i=M
  ${ST.d[j.id]!=null?`<button class="btn ghost" id="reset" style="padding:10px">Undo my edits to this note</button>`:""}
  <div class="st"><button class="a${s==="a"?" on":""}" data-mark="a">✓ Applied</button><button class="l${s==="l"?" on":""}" data-mark="l">Later</button><button class="s${s==="s"?" on":""}" data-mark="s">Skip</button></div>
  <div class="navrow"><button id="prev">‹ Prev</button><button id="next">Next ›</button></div>
- <div class="note">Nothing gets sent from here. Copy the note, open the page, apply there yourself, then tap Applied.</div></div>`;
+ <div class="note">Nothing gets sent from here. Copy the note, open the page, apply there yourself, then tap Applied.</div></div>`+allList(L,j.id);
  $("draft").oninput=e=>{ST.d[j.id]=e.target.value;$("gaps").className="gaps"+(gaps(e.target.value).length?"":" ok");$("gaps").innerHTML=gapTxt(gaps(e.target.value));save(k("st"),ST)}}
+// full list of roles under the card: tap one to jump to it
+const BL={"":"To do",a:"Applied",l:"Later",s:"Skipped"};
+function allList(L,cur){const ci=L.findIndex(x=>x.id===cur),n=Math.max(NEXTN,ci+1);
+ return `<div class="card" id="all"><div class="allh"><h2>All ${L.length} role${L.length===1?"":"s"} in this view</h2><span>tap to open</span></div>${L.slice(0,n).map((x,i)=>{const s=stOf(x);
+ return `<div class="li${x.id===cur?" cur":""}" data-id="${x.id}"><span class="ix">${i+1}</span><div class="n"><b>${E(x.co)}</b><small>${E(x.role)}</small></div><span class="badge ${s}">${BL[s]}</span></div>`}).join("")}
+ ${L.length>n?`<button class="btn ghost" id="more2">Show more (${L.length-n} left)</button>`:""}</div>`}
 function gapTxt(g){return g.length?`Fill in before sending: ${g.map(E).join(" ")}${g.some(x=>PFtag(x))?" · add these once in Me":""}`:"All filled in ✓"}
 function PFtag(ph){return P.fields.some(f=>f[2]&&f[2].split("|").includes(ph))||Object.keys(P.combos||{}).includes(ph)}
 function renderList(){const L=list();$("s-list").innerHTML=`<div class="card"><h2>${L.length} roles</h2>${L.slice(0,LISTN).map(j=>`<div class="li" data-id="${j.id}"><span class="dot ${stOf(j)}"></span><div class="n"><b>${E(j.co)}</b><small>${E(j.role)}</small><small>${E([j.fit,j.type,j.country||j.remote].filter(Boolean).join(" · "))}</small></div></div>`).join("")||`<div class="empty">Nothing with these filters.</div>`}
@@ -204,12 +215,13 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-id]
  if(t.id==="cemail"&&j)return copy(j.email,"Email copied");
  if(t.id==="reset"&&j){delete ST.d[j.id];save(k("st"),ST);return renderNext()}
  if(t.id==="more"){LISTN+=150;return renderList()}
+ if(t.id==="more2"){NEXTN+=150;return renderNext()}
  if(t.id==="cap"){const ap=P.jobs.filter(x=>stOf(x)==="a").sort((a,b)=>(ST.t[a.id]||"").localeCompare(ST.t[b.id]||""));return copy(ap.map(x=>`${ST.t[x.id]||""}  ${x.co} · ${x.role}`).join("\n"),"Applied list copied")}
  if(t.dataset.id){CUR=+t.dataset.id;if(t.closest("#s-me")){F.status="all";saveF();renderFilt()}renderNext();goTab("next");scrollTo({top:$("s-next").offsetTop-20})}});
 document.addEventListener("input",e=>{const key=e.target.dataset&&e.target.dataset.pf;if(!key)return;PF.v[key]=e.target.value;save(k("pf"),PF);renderNext()});
 
 async function switchWho(w){WHO=w;P=D.people[w];lsSet("who",w);
- F=Object.assign(defF(),lsGet(k("f"))||{});CUR=null;LASTPOS=0;LISTN=150;
+ F=Object.assign(defF(),lsGet(k("f"))||{});CUR=null;LASTPOS=0;LISTN=150;NEXTN=150;
  ST=await load(k("st"),{s:{},t:{},d:{}});PF=await load(k("pf"),{v:{}});
  renderAll()}
 const TABS=[["next","One by one"],["list","List"],["me","Me"]],nav=$("nav");
